@@ -147,6 +147,75 @@ impl CompiledStudy {
     #[must_use] pub fn is_empty(&self) -> bool { self.steps.is_empty() }
 }
 
+/// Backend contract for executing a compiled study. A backend owns the
+/// numerical implementations; the orchestration layer supplies validated
+/// steps and their dependency artifacts in deterministic order.
+pub trait StudyBackend {
+    type Artifact;
+    type Error;
+
+    fn execute(
+        &mut self,
+        step: &StudyStep,
+        inputs: &[(&str, &Self::Artifact)],
+    ) -> Result<Self::Artifact, Self::Error>;
+}
+
+/// Artifacts produced by a completed study execution.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct StudyResults<A> {
+    artifacts: BTreeMap<StudyStepId, A>,
+}
+impl<A> StudyResults<A> {
+    #[must_use]
+    pub fn get(&self, step: &str) -> Option<&A> { self.artifacts.get(step) }
+
+    #[must_use]
+    pub fn len(&self) -> usize { self.artifacts.len() }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool { self.artifacts.is_empty() }
+
+    #[must_use]
+    pub fn into_artifacts(self) -> BTreeMap<StudyStepId, A> { self.artifacts }
+}
+
+/// Failure returned by the backend while executing a particular study step.
+#[derive(Debug)]
+pub struct StudyExecutionError<E> {
+    pub step: StudyStepId,
+    pub source: E,
+}
+impl<E: fmt::Display> fmt::Display for StudyExecutionError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "study step '{}' failed: {}", self.step, self.source)
+    }
+}
+impl<E: std::error::Error + 'static> std::error::Error for StudyExecutionError<E> {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> { Some(&self.source) }
+}
+
+impl CompiledStudy {
+    /// Execute each stage once, passing the artifacts produced by its declared
+    /// dependencies to the backend. Execution stops at the first backend
+    /// error; no partial result is returned.
+    pub fn execute<B: StudyBackend>(
+        &self,
+        backend: &mut B,
+    ) -> Result<StudyResults<B::Artifact>, StudyExecutionError<B::Error>> {
+        let mut artifacts = BTreeMap::new();
+        for step in &self.steps {
+            let inputs: Vec<_> = step.dependencies.iter()
+                .map(|id| (id.as_str(), artifacts.get(id).expect("compiled dependencies execute first")))
+                .collect();
+            let artifact = backend.execute(step, &inputs)
+                .map_err(|source| StudyExecutionError { step: step.id.clone(), source })?;
+            artifacts.insert(step.id.clone(), artifact);
+        }
+        Ok(StudyResults { artifacts })
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum StudyError {
     EmptyStepId, DuplicateStep(StudyStepId), SelfDependency(StudyStepId),
@@ -212,6 +281,25 @@ mod tests {
         p.add_step("summary", StudyOperation::AggregateContingencies, vec!["n1a".into(), "n1b".into()]).unwrap();
         assert_eq!(p.compile().unwrap().len(), 7);
     }
+    struct EchoBackend;
+    impl StudyBackend for EchoBackend {
+        type Artifact = String;
+        type Error = std::convert::Infallible;
+        fn execute(&mut self, step: &StudyStep, inputs: &[(&str, &String)]) -> Result<String, Self::Error> {
+            Ok(format!("{}:{:?}:{}", step.id(), step.operation(),
+                inputs.iter().map(|(id, value)| format!("{id}={value}")).collect::<Vec<_>>().join(",")))
+        }
+    }
+    #[test]
+    fn executes_compiled_study_and_routes_dependency_artifacts() {
+        let mut p = StudyPlan::new();
+        p.add_step("source", StudyOperation::ImportNetwork, vec![]).unwrap();
+        p.add_step("normalized", StudyOperation::NormalizeNetwork, vec!["source".into()]).unwrap();
+        let result = p.compile().unwrap().execute(&mut EchoBackend).unwrap();
+        assert_eq!(result.len(), 2);
+        assert!(result.get("normalized").unwrap().contains("source=source:ImportNetwork:"));
+    }
+
     #[test]
     fn rejects_cycles() {
         let mut p = StudyPlan::new();
