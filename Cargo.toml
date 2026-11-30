@@ -7,6 +7,7 @@ members = [
     "powerio-matrix",
     "powerio-synth",
     "powerio-prob",
+    "powerio-study",
     "powerio-cli",
     "powerio-py",
     "powerio-capi",
@@ -28,6 +29,7 @@ default-members = [
     "powerio-matrix",
     "powerio-synth",
     "powerio-prob",
+    "powerio-study",
     "powerio-cli",
     "powerio-dist",
     "tests/facade-only",
@@ -58,6 +60,7 @@ powerio-core = { path = "powerio-core", version = "0.11.7" }
 powerio-matrix = { path = "powerio-matrix", version = "0.11.7" }
 powerio-synth = { path = "powerio-synth", version = "0.11.7" }
 powerio-prob = { path = "powerio-prob", version = "0.11.7" }
+powerio-study = { path = "powerio-study", version = "0.11.7" }
 powerio-dist = { path = "powerio-dist", version = "0.11.7", default-features = false }
 powerio-tnd = { path = "powerio-tnd", version = "0.11.7", default-features = false }
 # Cross-crate type identity: `CsMat<f64>` (sprs) and the Arrow types cross crate
