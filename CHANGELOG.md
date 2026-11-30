@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**Study orchestration**
+
+- Add the `powerio-study` crate and facade exports for typed, solver-independent
+  study plans. The compiler validates dependency references, artifact types,
+  input cardinality and cycles, then produces a deterministic topological
+  execution order for network import, normalization, admittance construction,
+  power flow, optimal power flow, contingency analysis and aggregation.
+
 ## 0.11.7
 
 **AC optimal transmission switching**
