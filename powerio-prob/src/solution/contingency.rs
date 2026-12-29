@@ -383,7 +383,7 @@ mod tests {
 
     #[test]
     fn nonconverged_typed_solutions_are_retained_without_becoming_failures() {
-        let study = Arc::new(study());
+        let study = Arc::new(sample_study());
         let results = study
             .cases()
             .iter()
@@ -448,7 +448,7 @@ mod tests {
 
     #[test]
     fn missing_duplicate_unknown_and_wrong_instance_results_are_rejected() {
-        let study = Arc::new(study());
+        let study = Arc::new(sample_study());
         let first = study.cases()[0].id().clone();
         let second = study.cases()[1].id().clone();
 
