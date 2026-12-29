@@ -7,6 +7,7 @@
 use std::{collections::BTreeMap, fmt, sync::Arc};
 
 use powerio_core::ComponentId;
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
     diagnostics::codes,
@@ -22,8 +23,17 @@ pub const MAX_CONTINGENCY_ID_BYTES: usize = 128;
 ///
 /// The optional display label is deliberately not an identity key: source
 /// contingency files may contain duplicate names.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(transparent)]
 pub struct ContingencyId(String);
+
+impl<'de> Deserialize<'de> for ContingencyId {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Self::new(value).map_err(serde::de::Error::custom)
+    }
+}
 
 impl ContingencyId {
     /// Construct a stable contingency identity.
@@ -64,7 +74,9 @@ impl fmt::Display for ContingencyId {
 ///
 /// Component references use type-qualified persistent PowerIO identities,
 /// never row numbers or display names.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case", tag = "action", deny_unknown_fields)]
 #[non_exhaustive]
 pub enum DcContingencyAction {
     /// Open an in-service branch-table element, such as a line or two-winding transformer.
@@ -82,11 +94,35 @@ pub enum DcContingencyAction {
 /// Consumer-supplied definition of one contingency.
 ///
 /// An empty action list is valid for an explicit N-0/base-case row.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
 pub struct DcContingencyDefinition {
     id: ContingencyId,
+    #[serde(skip_serializing_if = "Option::is_none")]
     label: Option<String>,
     actions: Vec<DcContingencyAction>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StoredDcContingencyDefinition {
+    id: ContingencyId,
+    #[serde(default)]
+    label: Option<String>,
+    actions: Vec<DcContingencyAction>,
+}
+
+impl<'de> Deserialize<'de> for DcContingencyDefinition {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let stored = StoredDcContingencyDefinition::deserialize(deserializer)?;
+        validate_label(stored.label.as_deref()).map_err(serde::de::Error::custom)?;
+        Ok(Self {
+            id: stored.id,
+            label: stored.label,
+            actions: stored.actions,
+        })
+    }
 }
 
 impl DcContingencyDefinition {
