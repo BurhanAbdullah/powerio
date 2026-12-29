@@ -15,12 +15,17 @@
 //! [`LinDist3FlowPfSolution`], and [`AcScucSolution`].
 
 mod balanced;
+mod contingency;
 mod lindist3flow;
 mod multiconductor;
 mod ots;
 mod scuc;
 mod socwr;
 
+pub use contingency::{
+    DcContingencyFailure, DcContingencyFailureKind, DcContingencyOutcome,
+    DcContingencyReport, DcContingencyResult,
+};
 pub use balanced::{
     AcOpfSolution, AcPfSolution, DcOpfSolution, DcPfSolution, GeneratorDispatch,
     ThreeWindingTransformerTerminalActivePower, ThreeWindingTransformerTerminalPower,
