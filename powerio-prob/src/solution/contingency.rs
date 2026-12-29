@@ -46,10 +46,10 @@ impl DcContingencyFailure {
     pub fn new(
         kind: DcContingencyFailureKind,
         message: impl Into<String>,
-    ) -> Result<Self, crate::Error> {
+    ) -> Result<Self, powerio_core::Error> {
         let message = message.into();
         if message.trim().is_empty() || message.contains('\0') || message.len() > 4096 {
-            return Err(crate::Error::new(
+            return Err(powerio_core::Error::new(
                 &codes::BUILD_CONTINGENCY_FAILURE_MESSAGE_INVALID,
                 "contingency failure text must be nonempty, contain no NUL, and fit within 4096 UTF-8 bytes",
             ));
@@ -159,9 +159,9 @@ impl DcContingencyReport {
     pub fn new(
         instance: Arc<DcContingencyInstance>,
         results: Vec<DcContingencyResult>,
-    ) -> Result<Self, crate::Error> {
+    ) -> Result<Self, powerio_core::Error> {
         if results.len() != instance.cases().len() {
-            return Err(crate::Error::new(
+            return Err(powerio_core::Error::new(
                 &codes::BUILD_CONTINGENCY_RESULT_COVERAGE,
                 format!(
                     "report has {} outcomes for {} requested contingencies",
@@ -174,7 +174,7 @@ impl DcContingencyReport {
         let mut by_id = BTreeMap::new();
         for result in results {
             let case = instance.case(result.contingency_id()).ok_or_else(|| {
-                crate::Error::new(
+                powerio_core::Error::new(
                     &codes::BUILD_CONTINGENCY_RESULT_ID_UNKNOWN,
                     format!(
                         "report contains unknown contingency identity '{}'",
@@ -184,7 +184,7 @@ impl DcContingencyReport {
             })?;
 
             if by_id.contains_key(result.contingency_id()) {
-                return Err(crate::Error::new(
+                return Err(powerio_core::Error::new(
                     &codes::BUILD_CONTINGENCY_RESULT_ID_DUPLICATE,
                     format!(
                         "report contains more than one outcome for contingency '{}'",
@@ -196,7 +196,7 @@ impl DcContingencyReport {
             match (case.shared_instance(), case.preparation_failure(), result.outcome()) {
                 (Some(expected), _, DcContingencyOutcome::Solution(solution)) => {
                     if !Arc::ptr_eq(&solution.shared_instance(), &expected) {
-                        return Err(crate::Error::new(
+                        return Err(powerio_core::Error::new(
                             &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
                             format!(
                                 "solution for contingency '{}' is attached to a different calculation input",
@@ -209,7 +209,7 @@ impl DcContingencyReport {
                 (None, Some(expected), DcContingencyOutcome::Failed(actual))
                     if actual == expected => {}
                 (None, _, _) => {
-                    return Err(crate::Error::new(
+                    return Err(powerio_core::Error::new(
                         &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
                         format!(
                             "contingency '{}' has no prepared calculation input and must retain its preparation failure",
@@ -225,7 +225,7 @@ impl DcContingencyReport {
         let mut ordered = Vec::with_capacity(instance.cases().len());
         for case in instance.cases() {
             let result = by_id.remove(case.id()).ok_or_else(|| {
-                crate::Error::new(
+                powerio_core::Error::new(
                     &codes::BUILD_CONTINGENCY_RESULT_COVERAGE,
                     format!(
                         "report is missing an outcome for contingency '{}'",
