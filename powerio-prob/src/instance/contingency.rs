@@ -618,6 +618,28 @@ mod tests {
     }
 
     #[test]
+    fn stable_ids_and_outage_definitions_round_trip_as_validated_json() {
+        let base = base_instance();
+        let definition = DcContingencyDefinition::new(
+            ContingencyId::new("case-42").unwrap(),
+            vec![DcContingencyAction::OpenBranch {
+                branch: branch_id(&base, 0),
+            }],
+        )
+        .with_label("same display label");
+        let text = serde_json::to_string(&definition).unwrap();
+        let decoded: DcContingencyDefinition = serde_json::from_str(&text).unwrap();
+        assert_eq!(decoded, definition);
+
+        let invalid_id = r#"{"id":" leading","actions":[]}"#;
+        assert!(serde_json::from_str::<DcContingencyDefinition>(invalid_id).is_err());
+        let invalid_label = r#"{"id":"case-1","label":" ","actions":[]}"#;
+        assert!(serde_json::from_str::<DcContingencyDefinition>(invalid_label).is_err());
+        let unknown_field = r#"{"id":"case-1","actions":[],"unexpected":true}"#;
+        assert!(serde_json::from_str::<DcContingencyDefinition>(unknown_field).is_err());
+    }
+
+    #[test]
     fn contingency_ids_and_labels_are_bounded() {
         assert!(ContingencyId::new("").is_err());
         assert!(ContingencyId::new(" leading").is_err());
