@@ -22,10 +22,7 @@ mod ots;
 mod scuc;
 mod socwr;
 
-pub use contingency::{
-    DcContingencyFailure, DcContingencyFailureKind, DcContingencyOutcome,
-    DcContingencyReport, DcContingencyResult,
-};
+pub use contingency::{DcContingencyOutcome, DcContingencyReport, DcContingencyResult};
 pub use balanced::{
     AcOpfSolution, AcPfSolution, DcOpfSolution, DcPfSolution, GeneratorDispatch,
     ThreeWindingTransformerTerminalActivePower, ThreeWindingTransformerTerminalPower,
