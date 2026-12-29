@@ -4,7 +4,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::diagnostics::codes;
 
-fn contingency_error(
+pub(crate) fn contingency_error(
     info: &'static powerio_core::DiagnosticInfo,
     message: impl Into<String>,
 ) -> crate::Error {
