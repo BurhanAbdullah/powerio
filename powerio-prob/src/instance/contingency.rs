@@ -384,14 +384,12 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
-                    Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
                     format!("branch identity '{}' resolves to more than one row", branch),
                 ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
-                    Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
                     Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
                     format!("branch '{}' is already out of service", branch),
                 ));
@@ -424,14 +422,12 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
-                    Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
                     format!("generator identity '{}' resolves to more than one row", generator),
                 ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
-                    Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
                     Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
                     format!("generator '{}' is already out of service", generator),
                 ));
