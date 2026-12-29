@@ -401,7 +401,6 @@ fn failure_from_error(error: crate::Error) -> DcContingencyFailure {
         _ => DcContingencyFailureKind::PreparationFailure,
     };
     preparation_failure(kind, error.to_string())
-        .expect("PowerIO error messages fit the contingency failure bound")
 }
 
 #[cfg(test)]
