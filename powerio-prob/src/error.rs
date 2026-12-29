@@ -89,6 +89,18 @@ mod tests {
     }
 
     #[test]
+    fn a_core_diagnostic_keeps_its_registered_code_and_category() {
+        let error: Error = powerio_core::Error::new(
+            &codes::BUILD_CONTINGENCY_ID_INVALID,
+            "invalid contingency identity",
+        )
+        .into();
+        assert_eq!(error.code().code, "BUILD.CONTINGENCY.ID_INVALID");
+        assert_eq!(error.category(), powerio_tx::ErrorCategory::Data);
+        assert!(error.to_string().contains("invalid contingency identity"));
+    }
+
+    #[test]
     fn a_wrapped_hub_error_keeps_its_own_category_and_message() {
         let wrapped: Error = powerio_tx::Error::MissingField("gen").into();
         assert_eq!(wrapped.category(), Parse);
