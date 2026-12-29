@@ -48,10 +48,14 @@ This rejects swapped or stale results even when two inputs have similar
 network data or duplicate display labels. Cases that failed preparation must
 retain their original typed preparation failure in the report.
 
-The strict shared-instance check is an in-process association mechanism. A
-stable serialized input fingerprint or stored-document representation is not
-implemented in this prototype and must be designed before claiming a
-cross-process or cross-language interchange contract.
+The stable case ID, outage action/definition, and structured failure record
+have validated Serde representations and round-trip tests. The shared-instance
+check is still an in-process association mechanism. The complete study and
+report do not yet have a versioned PowerIO IR representation. That IR must
+persist the base input, case definitions, preparation status, and result
+columns, then reconstruct each decoded solution against the exact prepared
+case input. Until that work is done, this prototype is not a cross-process or
+cross-language study/report interchange contract.
 
 ## GridFM consumer mapping
 
@@ -79,9 +83,9 @@ and classify it in the report instead of silently omitting the case.
    islanding, nonconvergence, and successful sibling preservation.
 3. Run the same prepared cases through Tellegen and PowerModels.jl adapters;
    compare input identity, bus/branch ordering, and result completeness.
-4. Decide and implement the stable stored representation and schema/version
-   policy. The current PowerIO IR, StoredValue, C ABI, Python, and Julia
-   surfaces do not yet expose contingency instances or reports.
+4. Implement the versioned PowerIO IR representation and schema/version
+   policy. The current PioValue/StoredValue, C ABI, Python, and Julia surfaces
+   do not yet expose complete contingency instances or reports.
 5. Compare a second independent consumer's requirements before treating the
    data contract as a general public abstraction.
 
