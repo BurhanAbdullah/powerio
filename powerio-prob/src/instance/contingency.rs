@@ -299,6 +299,13 @@ fn prepare_case(
     Ok(prepared)
 }
 
+fn preparation_failure(
+    kind: DcContingencyFailureKind,
+    message: impl Into<String>,
+) -> DcContingencyFailure {
+    DcContingencyFailure::from_preparation(kind, message)
+}
+
 fn action_update(
     network: &powerio_tx::BalancedNetwork,
     action: &DcContingencyAction,
@@ -306,36 +313,36 @@ fn action_update(
     let update = match action {
         DcContingencyAction::OpenBranch { branch } => {
             if branch.component_type() != "branch" {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
                     format!("branch outage received component identity '{}'", branch),
                 )
-                .expect("static preparation failure is valid"));
+                );
             }
             let mut matches = network
                 .branches()
                 .iter()
                 .filter(|row| row.uid.as_deref() == Some(branch.local_id()));
             let Some(row) = matches.next() else {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
                     format!("no branch has persistent identity '{}'", branch),
                 )
-                .expect("static preparation failure is valid"));
+                );
             };
             if matches.next().is_some() {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     format!("branch identity '{}' resolves to more than one row", branch),
                 )
-                .expect("static preparation failure is valid"));
+                );
             }
             if !row.in_service {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
                     format!("branch '{}' is already out of service", branch),
                 )
-                .expect("static preparation failure is valid"));
+                );
             }
             OperatingPointUpdate::BranchInService {
                 branch: branch.clone(),
@@ -344,36 +351,36 @@ fn action_update(
         }
         DcContingencyAction::OpenGenerator { generator } => {
             if generator.component_type() != "generator" {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
                     format!("generator outage received component identity '{}'", generator),
                 )
-                .expect("static preparation failure is valid"));
+                );
             }
             let mut matches = network
                 .generators()
                 .iter()
                 .filter(|row| row.uid.as_deref() == Some(generator.local_id()));
             let Some(row) = matches.next() else {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
                     format!("no generator has persistent identity '{}'", generator),
                 )
-                .expect("static preparation failure is valid"));
+                );
             };
             if matches.next().is_some() {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     format!("generator identity '{}' resolves to more than one row", generator),
                 )
-                .expect("static preparation failure is valid"));
+                );
             }
             if !row.in_service {
-                return Err(DcContingencyFailure::new(
+                return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
                     format!("generator '{}' is already out of service", generator),
                 )
-                .expect("static preparation failure is valid"));
+                );
             }
             OperatingPointUpdate::GeneratorInService {
                 generator: generator.clone(),
@@ -393,7 +400,7 @@ fn failure_from_error(error: crate::Error) -> DcContingencyFailure {
         "VALIDATE.UPDATE.DUPLICATE_FIELD" => DcContingencyFailureKind::InvalidAction,
         _ => DcContingencyFailureKind::PreparationFailure,
     };
-    DcContingencyFailure::new(kind, error.to_string())
+    preparation_failure(kind, error.to_string())
         .expect("PowerIO error messages fit the contingency failure bound")
 }
 
