@@ -51,6 +51,8 @@ pub enum DcContingencyFailureKind {
 #[serde(deny_unknown_fields)]
 pub struct DcContingencyFailure {
     kind: DcContingencyFailureKind,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    diagnostic_code: Option<String>,
     message: String,
 }
 
@@ -58,13 +60,22 @@ pub struct DcContingencyFailure {
 #[serde(deny_unknown_fields)]
 struct StoredDcContingencyFailure {
     kind: DcContingencyFailureKind,
+    #[serde(default)]
+    diagnostic_code: Option<String>,
     message: String,
 }
 
 impl<'de> Deserialize<'de> for DcContingencyFailure {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let stored = StoredDcContingencyFailure::deserialize(deserializer)?;
-        Self::new(stored.kind, stored.message).map_err(serde::de::Error::custom)
+        let mut failure =
+            Self::new(stored.kind, stored.message).map_err(serde::de::Error::custom)?;
+        if let Some(code) = stored.diagnostic_code {
+            failure = failure
+                .with_diagnostic_code(code)
+                .map_err(serde::de::Error::custom)?;
+        }
+        Ok(failure)
     }
 }
 
@@ -81,12 +92,34 @@ impl DcContingencyFailure {
                 "contingency failure text must be nonempty, contain no NUL, and fit within 4096 UTF-8 bytes",
             ));
         }
-        Ok(Self { kind, message })
+        Ok(Self {
+            kind,
+            diagnostic_code: None,
+            message,
+        })
+    }
+
+    /// Attach a registered PowerIO diagnostic code for machine-readable
+    /// downstream classification.
+    pub fn with_diagnostic_code(
+        mut self,
+        code: impl Into<String>,
+    ) -> Result<Self, crate::Error> {
+        let code = powerio_core::DiagnosticCode::new(code)?;
+        self.diagnostic_code = Some(code.as_str().to_owned());
+        Ok(self)
+    }
+
+    /// The originating diagnostic code, when the producer supplied one.
+    #[must_use]
+    pub fn diagnostic_code(&self) -> Option<&str> {
+        self.diagnostic_code.as_deref()
     }
 
     /// Construct an internal failure while bounding backend-provided text.
     pub(crate) fn from_preparation(
         kind: DcContingencyFailureKind,
+        diagnostic_code: Option<&str>,
         message: impl Into<String>,
     ) -> Self {
         let message = message.into();
@@ -105,7 +138,11 @@ impl DcContingencyFailure {
         } else {
             bounded
         };
-        Self { kind, message }
+        Self {
+            kind,
+            diagnostic_code: diagnostic_code.map(str::to_owned),
+            message,
+        }
     }
 
     /// The stable machine-readable failure category.
@@ -433,6 +470,18 @@ mod tests {
         let text = serde_json::to_string(&failure).unwrap();
         let decoded: DcContingencyFailure = serde_json::from_str(&text).unwrap();
         assert_eq!(decoded, failure);
+
+        let coded = failure
+            .clone()
+            .with_diagnostic_code("VALIDATE.UPDATE.COMPONENT_UNKNOWN")
+            .unwrap();
+        let coded_json = serde_json::to_string(&coded).unwrap();
+        let coded_round_trip: DcContingencyFailure =
+            serde_json::from_str(&coded_json).unwrap();
+        assert_eq!(
+            coded_round_trip.diagnostic_code(),
+            Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN")
+        );
 
         assert!(
             serde_json::from_str::<DcContingencyFailure>(
