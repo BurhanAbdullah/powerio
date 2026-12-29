@@ -365,8 +365,7 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
                     format!("branch outage received component identity '{}'", branch),
-                )
-                );
+                ));
             }
             let mut matches = network
                 .branches()
@@ -376,22 +375,19 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
                     format!("no branch has persistent identity '{}'", branch),
-                )
-                );
+                ));
             };
             if matches.next().is_some() {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     format!("branch identity '{}' resolves to more than one row", branch),
-                )
-                );
+                ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
                     format!("branch '{}' is already out of service", branch),
-                )
-                );
+                ));
             }
             OperatingPointUpdate::BranchInService {
                 branch: branch.clone(),
@@ -403,8 +399,7 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
                     format!("generator outage received component identity '{}'", generator),
-                )
-                );
+                ));
             }
             let mut matches = network
                 .generators()
@@ -414,22 +409,19 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
                     format!("no generator has persistent identity '{}'", generator),
-                )
-                );
+                ));
             };
             if matches.next().is_some() {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     format!("generator identity '{}' resolves to more than one row", generator),
-                )
-                );
+                ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
                     format!("generator '{}' is already out of service", generator),
-                )
-                );
+                ));
             }
             OperatingPointUpdate::GeneratorInService {
                 generator: generator.clone(),
