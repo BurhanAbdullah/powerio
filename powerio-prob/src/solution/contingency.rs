@@ -6,6 +6,8 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
+use serde::{Deserialize, Deserializer, Serialize};
+
 use crate::{
     diagnostics::codes,
     instance::{ContingencyId, DcContingencyInstance},
@@ -13,7 +15,9 @@ use crate::{
 };
 
 /// Machine-readable reason a contingency produced no DC power-flow solution.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum DcContingencyFailureKind {
     /// The requested action is malformed or incompatible with its component.
@@ -35,10 +39,26 @@ pub enum DcContingencyFailureKind {
 }
 
 /// A structured no-solution outcome for one contingency.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
 pub struct DcContingencyFailure {
     kind: DcContingencyFailureKind,
     message: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StoredDcContingencyFailure {
+    kind: DcContingencyFailureKind,
+    message: String,
+}
+
+impl<'de> Deserialize<'de> for DcContingencyFailure {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let stored = StoredDcContingencyFailure::deserialize(deserializer)?;
+        Self::new(stored.kind, stored.message).map_err(serde::de::Error::custom)
+    }
 }
 
 impl DcContingencyFailure {
