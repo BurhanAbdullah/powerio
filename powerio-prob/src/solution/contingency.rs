@@ -173,6 +173,7 @@ impl DcContingencyResult {
 #[derive(Clone, Debug)]
 pub struct DcContingencyReport {
     instance: Arc<DcContingencyInstance>,
+    base_outcome: Option<DcContingencyOutcome>,
     results: Vec<DcContingencyResult>,
     result_indices: BTreeMap<ContingencyId, usize>,
 }
@@ -275,9 +276,43 @@ impl DcContingencyReport {
 
         Ok(Self {
             instance,
+            base_outcome: None,
             results: ordered,
             result_indices,
         })
+    }
+
+    /// Attach the optional base-case outcome after verifying that any solution
+    /// is tied to the exact base calculation instance.
+    ///
+    /// Consumers that do not solve the base case may leave it absent; a
+    /// nonconverged typed solution retains its original termination state.
+    ///
+    /// # Errors
+    /// A solution was constructed against a different base calculation input.
+    pub fn with_base_outcome(
+        mut self,
+        outcome: DcContingencyOutcome,
+    ) -> Result<Self, crate::Error> {
+        if let DcContingencyOutcome::Solution(solution) = &outcome {
+            if !Arc::ptr_eq(
+                &solution.shared_instance(),
+                &self.instance.shared_base_instance(),
+            ) {
+                return Err(contingency_error(
+                    &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
+                    "the base-case solution is attached to a different DC calculation input",
+                ));
+            }
+        }
+        self.base_outcome = Some(outcome);
+        Ok(self)
+    }
+
+    /// The optional base-case outcome, if that calculation was run.
+    #[must_use]
+    pub fn base_outcome(&self) -> Option<&DcContingencyOutcome> {
+        self.base_outcome.as_ref()
     }
 
     /// The exact input study this report covers.
@@ -449,6 +484,57 @@ mod tests {
             report.results()[1].outcome(),
             DcContingencyOutcome::Failed(_)
         ));
+    }
+
+    #[test]
+    fn base_case_outcome_is_separate_and_must_match_the_exact_base_instance() {
+        let study = Arc::new(sample_study());
+        let results = study
+            .cases()
+            .iter()
+            .map(|case| DcContingencyResult::new(case.id().clone(), solver_failure()))
+            .collect();
+        let report = DcContingencyReport::new(Arc::clone(&study), results).unwrap();
+
+        let base = study.shared_base_instance();
+        let bus_count = base.network().buses().len();
+        let branch_count = base.network().branches().len();
+        let base_solution = DcPfSolution::new(
+            Arc::clone(&base),
+            Termination::Converged,
+            vec![0.0; bus_count],
+            vec![0.0; bus_count],
+            vec![0.0; branch_count],
+            vec![0.0; branch_count],
+            vec![],
+        )
+        .unwrap();
+        let report = report
+            .with_base_outcome(DcContingencyOutcome::Solution(base_solution))
+            .unwrap();
+        assert!(matches!(
+            report.base_outcome(),
+            Some(DcContingencyOutcome::Solution(_))
+        ));
+
+        let other = sample_study();
+        let other_base = other.shared_base_instance();
+        let foreign = DcPfSolution::new(
+            Arc::clone(&other_base),
+            Termination::Converged,
+            vec![0.0; other_base.network().buses().len()],
+            vec![0.0; other_base.network().buses().len()],
+            vec![0.0; other_base.network().branches().len()],
+            vec![0.0; other_base.network().branches().len()],
+            vec![],
+        )
+        .unwrap();
+        assert!(
+            report
+                .clone()
+                .with_base_outcome(DcContingencyOutcome::Solution(foreign))
+                .is_err()
+        );
     }
 
     #[test]
