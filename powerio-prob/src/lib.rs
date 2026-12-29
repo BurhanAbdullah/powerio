@@ -34,6 +34,8 @@ pub mod __internal {
     };
 }
 pub use instance::{
+    ContingencyId, DcContingencyAction, DcContingencyCase, DcContingencyDefinition,
+    DcContingencyInstance, MAX_CONTINGENCY_ID_BYTES,
     AcBusSpecification, AcOpfInstance, AcOtsBranch, AcOtsInstance, AcOtsOptions, AcPfInstance,
     AcScucInstance, ActiveConstraints, ActiveControlMode, BranchCurrentLimit, BranchSelection,
     BranchSwitchingCost, ConstraintSelection, CurrentLimitPolicy, DcBusSpecification,
@@ -63,6 +65,8 @@ pub use operating::{
 };
 pub use reference::ReferenceBuses;
 pub use solution::{
+    DcContingencyFailure, DcContingencyFailureKind, DcContingencyOutcome,
+    DcContingencyReport, DcContingencyResult,
     AcOpfSolution, AcOtsSolution, AcPfSolution, AcScucSolution, DcOpfSolution, DcPfSolution,
     GeneratorDispatch, LinDist3FlowLimitCheck, LinDist3FlowLimitKind, LinDist3FlowOpfSolution,
     LinDist3FlowOpfValues, LinDist3FlowPfSolution, McAcOpfSolution, McAcPfSolution, Producer,
