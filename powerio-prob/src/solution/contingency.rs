@@ -83,16 +83,19 @@ impl DcContingencyFailure {
         message: impl Into<String>,
     ) -> Self {
         let message = message.into();
-        let message = if message.trim().is_empty() {
+        let mut bounded = String::with_capacity(message.len().min(4096));
+        for character in message.chars() {
+            if character == '\0' {
+                continue;
+            }
+            if bounded.len() + character.len_utf8() > 4096 {
+                break;
+            }
+            bounded.push(character);
+        }
+        let message = if bounded.trim().is_empty() {
             "contingency preparation failed".to_owned()
         } else {
-            let mut bounded = String::with_capacity(message.len().min(4096));
-            for character in message.chars() {
-                if bounded.len() + character.len_utf8() > 4096 {
-                    break;
-                }
-                bounded.push(character);
-            }
             bounded
         };
         Self { kind, message }
