@@ -213,6 +213,9 @@ pub use powerio_prob::solution::{SocwrOpfDuals, SocwrOpfSolution, SocwrOpfValues
 /// vocabulary lives in [`powerio_prob`]; these types sit at the facade root so
 /// a consumer does not need a second PowerIO dependency to name its boundary.
 pub use powerio_prob::{
+    ContingencyId, DcContingencyAction, DcContingencyCase, DcContingencyDefinition,
+    DcContingencyFailure, DcContingencyFailureKind, DcContingencyInstance,
+    DcContingencyOutcome, DcContingencyReport, DcContingencyResult, MAX_CONTINGENCY_ID_BYTES,
     AcBusSpecification, AcOpfInstance, AcOpfSolution, AcOtsInstance, AcOtsOptions, AcOtsSolution,
     AcPfInstance, AcPfSolution, AcScucInstance, AcScucSolution, ActivePower, ActivePowerUnit,
     ApparentPower, ApparentPowerUnit, BalancedCalculationInstance, BranchCurrentLimit,
