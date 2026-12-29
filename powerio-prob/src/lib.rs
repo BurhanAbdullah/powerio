@@ -6,6 +6,7 @@
 //! operators and the DC OPF bundle writer derived from these instances live
 //! in `powerio-matrix`, which depends on this crate.
 
+mod contingency;
 mod formats;
 pub(crate) mod goc3;
 pub mod instance;
@@ -14,6 +15,7 @@ mod reference;
 pub mod solution;
 mod update;
 
+pub use contingency::{DcContingencyFailure, DcContingencyFailureKind};
 pub use powerio_tx::BranchSusceptanceFormula;
 
 pub mod diagnostics;
