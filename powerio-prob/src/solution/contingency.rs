@@ -512,13 +512,13 @@ mod tests {
         let first = study.cases()[0].id().clone();
         let second = study.cases()[1].id().clone();
 
-        assert!(
-            DcContingencyReport::new(
-                Arc::clone(&study),
-                vec![DcContingencyResult::new(first.clone(), solver_failure())],
-            )
-            .is_err()
-        );
+        let missing = DcContingencyReport::new(
+            Arc::clone(&study),
+            vec![DcContingencyResult::new(first.clone(), solver_failure())],
+        )
+        .unwrap_err();
+        assert_eq!(missing.code().code, "BUILD.CONTINGENCY.RESULT_COVERAGE");
+        assert_eq!(missing.category(), powerio_tx::ErrorCategory::Data);
         assert!(
             DcContingencyReport::new(
                 Arc::clone(&study),
