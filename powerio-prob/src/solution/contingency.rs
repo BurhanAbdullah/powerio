@@ -364,7 +364,7 @@ mod tests {
         network
             .branches_mut()
             .push(Branch::new(BusId(1), BusId(2), 0.01, 0.1));
-        let mut generator = Generator::new(BusId(1));
+        let mut generator = Generator::new(BusId(2));
         generator.pg = 50.0;
         network.generators_mut().push(generator);
         let base = DcPfInstance::from_network(network).unwrap();
