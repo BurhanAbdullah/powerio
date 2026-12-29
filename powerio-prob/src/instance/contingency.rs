@@ -10,18 +10,11 @@ use powerio_core::ComponentId;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
+    contingency::{contingency_error, DcContingencyFailure, DcContingencyFailureKind},
     diagnostics::codes,
     instance::DcPfInstance,
-    solution::{DcContingencyFailure, DcContingencyFailureKind},
     update::{CalculationUpdate, OperatingPointUpdate, apply_updates},
 };
-
-fn contingency_error(
-    info: &'static powerio_core::DiagnosticInfo,
-    message: impl Into<String>,
-) -> crate::Error {
-    powerio_core::Error::new(info, message).into()
-}
 
 /// Maximum UTF-8 byte length of a stable contingency identity.
 pub const MAX_CONTINGENCY_ID_BYTES: usize = 128;
