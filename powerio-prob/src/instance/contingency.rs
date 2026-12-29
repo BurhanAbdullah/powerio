@@ -30,14 +30,14 @@ impl ContingencyId {
     ///
     /// The value must be nonempty, trimmed, printable, and at most 128 UTF-8
     /// bytes.
-    pub fn new(value: impl Into<String>) -> Result<Self, crate::Error> {
+    pub fn new(value: impl Into<String>) -> Result<Self, powerio_core::Error> {
         let value = value.into();
         if value.is_empty()
             || value.trim() != value
             || value.len() > MAX_CONTINGENCY_ID_BYTES
             || value.chars().any(char::is_control)
         {
-            return Err(crate::Error::new(
+            return Err(powerio_core::Error::new(
                 &codes::BUILD_CONTINGENCY_ID_INVALID,
                 format!(
                     "contingency identity must be printable, trimmed, nonempty, and at most {MAX_CONTINGENCY_ID_BYTES} UTF-8 bytes"
@@ -207,9 +207,9 @@ impl DcContingencyInstance {
     pub fn new(
         base_instance: DcPfInstance,
         definitions: Vec<DcContingencyDefinition>,
-    ) -> Result<Self, crate::Error> {
+    ) -> Result<Self, powerio_core::Error> {
         if definitions.is_empty() {
-            return Err(crate::Error::new(
+            return Err(powerio_core::Error::new(
                 &codes::BUILD_CONTINGENCY_CASES_EMPTY,
                 "a DC contingency study must contain at least one identified case",
             ));
@@ -221,7 +221,7 @@ impl DcContingencyInstance {
 
         for definition in definitions {
             if !identities.insert(definition.id().clone()) {
-                return Err(crate::Error::new(
+                return Err(powerio_core::Error::new(
                     &codes::BUILD_CONTINGENCY_ID_DUPLICATE,
                     format!("contingency identity '{}' is repeated", definition.id()),
                 ));
@@ -272,11 +272,11 @@ impl DcContingencyInstance {
     }
 }
 
-fn validate_label(label: Option<&str>) -> Result<(), crate::Error> {
+fn validate_label(label: Option<&str>) -> Result<(), powerio_core::Error> {
     if let Some(label) = label
         && (label.trim().is_empty() || label.len() > 512 || label.contains('\0'))
     {
-        return Err(crate::Error::new(
+        return Err(powerio_core::Error::new(
             &codes::BUILD_CONTINGENCY_LABEL_INVALID,
             "a contingency label must be nonempty, contain no NUL, and fit within 512 UTF-8 bytes",
         ));
@@ -391,8 +391,8 @@ fn action_update(
     Ok(CalculationUpdate::OperatingPoint(update))
 }
 
-fn failure_from_error(error: crate::Error) -> DcContingencyFailure {
-    let code = error.code().code;
+fn failure_from_error(error: powerio_core::Error) -> DcContingencyFailure {
+    let code = error.info().map_or("", |info| info.code);
     let kind = match code {
         "VALIDATE.UPDATE.COMPONENT_UNKNOWN" => DcContingencyFailureKind::UnknownEquipment,
         "VALIDATE.UPDATE.COMPONENT_AMBIGUOUS" => DcContingencyFailureKind::AmbiguousEquipment,
