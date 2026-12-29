@@ -233,7 +233,8 @@ pub use powerio_prob::{
     McShapeClass, McSimulationMode, McSimulationSettings, McStepSchedule, NetworkUpdate,
     OperatingPointUpdate, ReactivePower, ReactivePowerUnit, Termination,
     ThreeWindingTransformerTerminalActivePower, ThreeWindingTransformerTerminalPower, UpdateChange,
-    UpdateReport, UpdatedField, apply_bus_load_active_power, apply_updates,
+    UpdateReport, UpdatedField, MAX_CONTINGENCY_ID_BYTES, apply_bus_load_active_power,
+    apply_updates,
     evaluate_lindist3flow_pf_limits,
 };
 
