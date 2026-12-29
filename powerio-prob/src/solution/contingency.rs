@@ -174,6 +174,7 @@ impl DcContingencyResult {
 pub struct DcContingencyReport {
     instance: Arc<DcContingencyInstance>,
     results: Vec<DcContingencyResult>,
+    result_indices: BTreeMap<ContingencyId, usize>,
 }
 
 impl DcContingencyReport {
@@ -266,9 +267,16 @@ impl DcContingencyReport {
             ordered.push(result);
         }
 
+        let result_indices = ordered
+            .iter()
+            .enumerate()
+            .map(|(index, result)| (result.contingency_id().clone(), index))
+            .collect();
+
         Ok(Self {
             instance,
             results: ordered,
+            result_indices,
         })
     }
 
@@ -293,9 +301,9 @@ impl DcContingencyReport {
     /// Find one result by stable contingency identity.
     #[must_use]
     pub fn result(&self, id: &ContingencyId) -> Option<&DcContingencyResult> {
-        self.results
-            .iter()
-            .find(|result| result.contingency_id() == id)
+        self.result_indices
+            .get(id)
+            .and_then(|&index| self.results.get(index))
     }
 }
 
@@ -431,6 +439,8 @@ mod tests {
 
         assert_eq!(report.results()[0].contingency_id(), &first);
         assert_eq!(report.results()[1].contingency_id(), &second);
+        assert_eq!(report.result(&first).unwrap().contingency_id(), &first);
+        assert_eq!(report.result(&second).unwrap().contingency_id(), &second);
         assert!(matches!(
             report.results()[0].outcome(),
             DcContingencyOutcome::Solution(_)
