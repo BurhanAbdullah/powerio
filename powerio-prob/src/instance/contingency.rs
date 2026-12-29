@@ -67,7 +67,7 @@ impl fmt::Display for ContingencyId {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum DcContingencyAction {
-    /// Open an in-service line, branch, or transformer.
+    /// Open an in-service branch-table element, such as a line or two-winding transformer.
     OpenBranch {
         /// Type-qualified persistent branch identity.
         branch: ComponentId,
