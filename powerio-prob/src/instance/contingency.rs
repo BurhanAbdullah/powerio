@@ -350,9 +350,10 @@ fn prepare_case(
 
 fn preparation_failure(
     kind: DcContingencyFailureKind,
+    diagnostic_code: Option<&str>,
     message: impl Into<String>,
 ) -> DcContingencyFailure {
-    DcContingencyFailure::from_preparation(kind, message)
+    DcContingencyFailure::from_preparation(kind, diagnostic_code, message)
 }
 
 fn action_update(
@@ -364,6 +365,7 @@ fn action_update(
             if branch.component_type() != "branch" {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
+                    Some("VALIDATE.UPDATE.COMPONENT_TYPE"),
                     format!("branch outage received component identity '{}'", branch),
                 ));
             }
@@ -374,18 +376,23 @@ fn action_update(
             let Some(row) = matches.next() else {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
+                    Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN"),
                     format!("no branch has persistent identity '{}'", branch),
                 ));
             };
             if matches.next().is_some() {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
+                    Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
+                    Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
                     format!("branch identity '{}' resolves to more than one row", branch),
                 ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
+                    Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
+                    Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
                     format!("branch '{}' is already out of service", branch),
                 ));
             }
@@ -398,6 +405,7 @@ fn action_update(
             if generator.component_type() != "generator" {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
+                    Some("VALIDATE.UPDATE.COMPONENT_TYPE"),
                     format!("generator outage received component identity '{}'", generator),
                 ));
             }
@@ -408,18 +416,23 @@ fn action_update(
             let Some(row) = matches.next() else {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
+                    Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN"),
                     format!("no generator has persistent identity '{}'", generator),
                 ));
             };
             if matches.next().is_some() {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
+                    Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
+                    Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
                     format!("generator identity '{}' resolves to more than one row", generator),
                 ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
+                    Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
+                    Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
                     format!("generator '{}' is already out of service", generator),
                 ));
             }
@@ -433,7 +446,8 @@ fn action_update(
 }
 
 fn failure_from_error(error: powerio_core::Error) -> DcContingencyFailure {
-    let code = error.info().map_or("", |info| info.code);
+    let diagnostic_code = error.info().map(|info| info.code);
+    let code = diagnostic_code.unwrap_or("");
     let kind = match code {
         "VALIDATE.UPDATE.COMPONENT_UNKNOWN" => DcContingencyFailureKind::UnknownEquipment,
         "VALIDATE.UPDATE.COMPONENT_AMBIGUOUS" => DcContingencyFailureKind::AmbiguousEquipment,
@@ -441,7 +455,7 @@ fn failure_from_error(error: powerio_core::Error) -> DcContingencyFailure {
         "VALIDATE.UPDATE.DUPLICATE_FIELD" => DcContingencyFailureKind::InvalidAction,
         _ => DcContingencyFailureKind::PreparationFailure,
     };
-    preparation_failure(kind, error.to_string())
+    preparation_failure(kind, diagnostic_code, error.to_string())
 }
 
 #[cfg(test)]
