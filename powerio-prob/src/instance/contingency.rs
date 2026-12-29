@@ -595,6 +595,13 @@ mod tests {
             study.cases()[1].preparation_failure().unwrap().kind(),
             DcContingencyFailureKind::UnknownEquipment
         );
+        assert_eq!(
+            study.cases()[1]
+                .preparation_failure()
+                .unwrap()
+                .diagnostic_code(),
+            Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN")
+        );
     }
 
     #[test]
