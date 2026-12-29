@@ -57,6 +57,27 @@ impl DcContingencyFailure {
         Ok(Self { kind, message })
     }
 
+    /// Construct an internal failure while bounding backend-provided text.
+    pub(crate) fn from_preparation(
+        kind: DcContingencyFailureKind,
+        message: impl Into<String>,
+    ) -> Self {
+        let message = message.into();
+        let message = if message.trim().is_empty() {
+            "contingency preparation failed".to_owned()
+        } else {
+            let mut bounded = String::with_capacity(message.len().min(4096));
+            for character in message.chars() {
+                if bounded.len() + character.len_utf8() > 4096 {
+                    break;
+                }
+                bounded.push(character);
+            }
+            bounded
+        };
+        Self { kind, message }
+    }
+
     /// The stable machine-readable failure category.
     #[must_use]
     pub const fn kind(&self) -> DcContingencyFailureKind {
@@ -261,7 +282,7 @@ mod tests {
     use powerio_core::ComponentId;
     use powerio_tx::{BalancedNetwork, Branch, Bus, BusId, BusType, Generator};
 
-    fn study() -> DcContingencyInstance {
+    fn sample_study() -> DcContingencyInstance {
         let mut network = BalancedNetwork::new("dc-report", 100.0);
         network.buses_mut().extend([
             Bus::new(BusId(1), BusType::Ref, 230.0),
@@ -331,7 +352,7 @@ mod tests {
 
     #[test]
     fn reversed_delivery_is_restored_to_request_order_and_sibling_failure_is_preserved() {
-        let study = Arc::new(study());
+        let study = Arc::new(sample_study());
         let first = study.cases()[0].id().clone();
         let second = study.cases()[1].id().clone();
         let solution = solution_for(&study.cases()[0], Termination::Converged);
@@ -415,7 +436,7 @@ mod tests {
         ));
 
         let foreign_solution = {
-            let other = study();
+            let other = sample_study();
             solution_for(&other.cases()[0], Termination::Converged)
         };
         let foreign_result = DcContingencyResult::new(
@@ -462,7 +483,7 @@ mod tests {
             .is_err()
         );
 
-        let other_study = Arc::new(study());
+        let other_study = Arc::new(sample_study());
         let wrong_solution = solution_for(&other_study.cases()[0], Termination::Converged);
         assert!(
             DcContingencyReport::new(
