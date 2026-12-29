@@ -506,6 +506,14 @@ mod tests {
         assert!(study.cases()[0].instance().unwrap().network().generators()[0].in_service);
         assert!(study.cases()[1].instance().unwrap().network().branches()[0].in_service);
         assert!(!study.cases()[1].instance().unwrap().network().generators()[0].in_service);
+        assert_eq!(
+            base.specifications()[1],
+            DcBusSpecification::NetActivePower { p_mw: 50.0 }
+        );
+        assert_eq!(
+            study.cases()[1].instance().unwrap().specifications()[1],
+            DcBusSpecification::NetActivePower { p_mw: 0.0 }
+        );
         assert_eq!(study.cases()[0].label(), study.cases()[1].label());
         assert_ne!(study.cases()[0].id(), study.cases()[1].id());
     }
