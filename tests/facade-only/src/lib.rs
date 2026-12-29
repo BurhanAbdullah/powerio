@@ -28,6 +28,16 @@ mod names_resolve_through_the_facade {
     type _AcOpfInstance = powerio::AcOpfInstance;
     type _AcOpfSolution = powerio::AcOpfSolution;
     type _DcOpfInstance = powerio::DcOpfInstance;
+    type _ContingencyId = powerio::ContingencyId;
+    type _DcContingencyAction = powerio::DcContingencyAction;
+    type _DcContingencyCase = powerio::DcContingencyCase;
+    type _DcContingencyDefinition = powerio::DcContingencyDefinition;
+    type _DcContingencyFailure = powerio::DcContingencyFailure;
+    type _DcContingencyFailureKind = powerio::DcContingencyFailureKind;
+    type _DcContingencyInstance = powerio::DcContingencyInstance;
+    type _DcContingencyOutcome = powerio::DcContingencyOutcome;
+    type _DcContingencyReport = powerio::DcContingencyReport;
+    type _DcContingencyResult = powerio::DcContingencyResult;
     type _DcOpfSolution = powerio::DcOpfSolution;
     type _MulticonductorNetwork = powerio::MulticonductorNetwork;
     type _ContingencySet = powerio::ContingencySet;
