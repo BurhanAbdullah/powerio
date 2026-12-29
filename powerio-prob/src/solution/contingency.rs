@@ -331,6 +331,12 @@ impl DcContingencyReport {
         mut self,
         outcome: DcContingencyOutcome,
     ) -> Result<Self, crate::Error> {
+        if self.base_outcome.is_some() {
+            return Err(contingency_error(
+                &codes::BUILD_CONTINGENCY_BASE_OUTCOME_DUPLICATE,
+                "the report already contains a base-case outcome",
+            ));
+        }
         if let DcContingencyOutcome::Solution(solution) = &outcome {
             if !Arc::ptr_eq(
                 &solution.shared_instance(),
@@ -565,6 +571,20 @@ mod tests {
             report.base_outcome(),
             Some(DcContingencyOutcome::Solution(_))
         ));
+        let duplicate = report
+            .clone()
+            .with_base_outcome(DcContingencyOutcome::Failed(
+                DcContingencyFailure::new(
+                    DcContingencyFailureKind::SolverFailure,
+                    "duplicate base result",
+                )
+                .unwrap(),
+            ))
+            .unwrap_err();
+        assert_eq!(
+            duplicate.code().code,
+            "BUILD.CONTINGENCY.BASE_OUTCOME_DUPLICATE"
+        );
 
         let other = sample_study();
         let other_base = other.shared_base_instance();
