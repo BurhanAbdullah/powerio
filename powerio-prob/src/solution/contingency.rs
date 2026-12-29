@@ -371,6 +371,36 @@ mod tests {
     }
 
     #[test]
+    fn structured_failure_round_trips_and_rejects_unbounded_text() {
+        let failure = DcContingencyFailure::new(
+            DcContingencyFailureKind::Islanding,
+            "the outage creates an island without a reference bus",
+        )
+        .unwrap();
+        let text = serde_json::to_string(&failure).unwrap();
+        let decoded: DcContingencyFailure = serde_json::from_str(&text).unwrap();
+        assert_eq!(decoded, failure);
+
+        assert!(
+            serde_json::from_str::<DcContingencyFailure>(
+                r#"{"kind":"solver_failure","message":""}"#
+            )
+            .is_err()
+        );
+        let excessive = format!(
+            r#"{{"kind":"solver_failure","message":"{}"}}"#,
+            "x".repeat(4097)
+        );
+        assert!(serde_json::from_str::<DcContingencyFailure>(&excessive).is_err());
+        assert!(
+            serde_json::from_str::<DcContingencyFailure>(
+                r#"{"kind":"solver_failure","message":"failure","extra":1}"#
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn reversed_delivery_is_restored_to_request_order_and_sibling_failure_is_preserved() {
         let study = Arc::new(sample_study());
         let first = study.cases()[0].id().clone();
