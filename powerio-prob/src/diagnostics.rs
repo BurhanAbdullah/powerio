@@ -46,6 +46,8 @@ pub mod codes {
             "a contingency study contains no requested cases", category = Data;
         BUILD_CONTINGENCY_LABEL_INVALID = "BUILD.CONTINGENCY.LABEL_INVALID", Error,
             "a contingency label is empty or exceeds its size bound", category = Data;
+        BUILD_CONTINGENCY_COMPONENT_NOT_IN_SERVICE = "BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE", Error,
+            "a contingency outage targets equipment that is already out of service", category = Data;
         BUILD_CONTINGENCY_FAILURE_MESSAGE_INVALID = "BUILD.CONTINGENCY.FAILURE_MESSAGE_INVALID", Error,
             "a contingency failure message is empty or exceeds its bound", category = Data;
         BUILD_CONTINGENCY_RESULT_COVERAGE = "BUILD.CONTINGENCY.RESULT_COVERAGE", Error,
