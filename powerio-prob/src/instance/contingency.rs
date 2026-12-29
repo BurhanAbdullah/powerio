@@ -4,7 +4,7 @@
 //! base DC power-flow instance and its independently prepared outage cases.
 //! Solver execution, scheduling, retries, and dataset policy remain downstream.
 
-use std::{collections::BTreeSet, fmt, sync::Arc};
+use std::{collections::BTreeMap, fmt, sync::Arc};
 
 use powerio_core::ComponentId;
 
@@ -190,6 +190,7 @@ impl DcContingencyCase {
 pub struct DcContingencyInstance {
     base_instance: Arc<DcPfInstance>,
     cases: Vec<DcContingencyCase>,
+    case_indices: BTreeMap<ContingencyId, usize>,
 }
 
 impl DcContingencyInstance {
@@ -216,11 +217,11 @@ impl DcContingencyInstance {
         }
 
         let base_instance = Arc::new(base_instance);
-        let mut identities = BTreeSet::new();
+        let mut case_indices = BTreeMap::new();
         let mut cases = Vec::with_capacity(definitions.len());
 
         for definition in definitions {
-            if !identities.insert(definition.id().clone()) {
+            if case_indices.contains_key(definition.id()) {
                 return Err(powerio_core::Error::new(
                     &codes::BUILD_CONTINGENCY_ID_DUPLICATE,
                     format!("contingency identity '{}' is repeated", definition.id()),
@@ -234,6 +235,8 @@ impl DcContingencyInstance {
                 Err(failure) => (None, Some(failure)),
             };
 
+            let case_index = cases.len();
+            case_indices.insert(definition.id().clone(), case_index);
             cases.push(DcContingencyCase {
                 definition,
                 prepared_instance,
@@ -244,6 +247,7 @@ impl DcContingencyInstance {
         Ok(Self {
             base_instance,
             cases,
+            case_indices,
         })
     }
 
@@ -268,7 +272,9 @@ impl DcContingencyInstance {
     /// Find one case by stable identity.
     #[must_use]
     pub fn case(&self, id: &ContingencyId) -> Option<&DcContingencyCase> {
-        self.cases.iter().find(|case| case.id() == id)
+        self.case_indices
+            .get(id)
+            .and_then(|&index| self.cases.get(index))
     }
 }
 
