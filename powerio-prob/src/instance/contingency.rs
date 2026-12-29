@@ -593,8 +593,12 @@ mod tests {
         let id = ContingencyId::new("duplicate").unwrap();
         let first = DcContingencyDefinition::new(id.clone(), vec![]);
         let second = DcContingencyDefinition::new(id, vec![]);
-        assert!(DcContingencyInstance::new(base.clone(), vec![]).is_err());
-        assert!(DcContingencyInstance::new(base.clone(), vec![first, second]).is_err());
+        let empty = DcContingencyInstance::new(base.clone(), vec![]).unwrap_err();
+        assert_eq!(empty.code().code, "BUILD.CONTINGENCY.CASES_EMPTY");
+        let duplicate =
+            DcContingencyInstance::new(base.clone(), vec![first, second]).unwrap_err();
+        assert_eq!(duplicate.code().code, "BUILD.CONTINGENCY.ID_DUPLICATE");
+        assert_eq!(duplicate.category(), powerio_tx::ErrorCategory::Data);
 
         let invalid_type = DcContingencyDefinition::new(
             ContingencyId::new("wrong-type").unwrap(),
