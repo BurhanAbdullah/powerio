@@ -33,20 +33,27 @@ An empty action list is allowed as an explicit N-0/base case.
 
 ## Result semantics
 
-A report requires exactly one outcome for every requested case. Backend
-results may arrive in arbitrary order; the report restores the original
-request order using stable IDs.
+A report requires exactly one outcome for every requested outage case.
+Backend results may arrive in arbitrary order; the report restores the
+original request order using stable IDs. The base-case solve is represented
+separately as an optional report outcome, so the reference solve is not
+disguised as an empty-outage contingency row.
 
 A Solution outcome contains the complete DcPfSolution. Nonconverged
 terminations such as IterationLimit remain typed solutions and are not
 collapsed into generic failures. A Failed outcome is used only when no typed
 solution is available, for example because of islanding, unsupported model
-features, preparation failure, or solver failure.
+features, preparation failure, or solver failure. A typed solution with
+IterationLimit or another nonconverged termination remains a Solution so the
+report does not erase the solver's numerical output.
 
 A solution must share the exact Arc-owned DcPfInstance prepared for its case.
-This rejects swapped or stale results even when two inputs have similar
-network data or duplicate display labels. Cases that failed preparation must
-retain their original typed preparation failure in the report.
+The optional base-case solution must share the exact base calculation
+instance. This rejects swapped or stale results even when two inputs have
+similar network data or duplicate display labels. Cases that failed
+preparation must retain their original typed preparation failure in the
+report. Preparation failures also preserve the originating PowerIO diagnostic
+code where one exists, so consumers need not parse free-text messages.
 
 The stable case ID, outage action/definition, and structured failure record
 have validated Serde representations and round-trip tests. The shared-instance
