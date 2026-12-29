@@ -573,6 +573,54 @@ mod tests {
     }
 
     #[test]
+    fn a_partially_invalid_multi_action_case_is_atomic_and_does_not_damage_siblings() {
+        let base = base_instance();
+        let branch = branch_id(&base, 0);
+        let valid_sibling = DcContingencyDefinition::new(
+            ContingencyId::new("valid-sibling").unwrap(),
+            vec![DcContingencyAction::OpenGenerator {
+                generator: generator_id(&base),
+            }],
+        );
+        let invalid_batch = DcContingencyDefinition::new(
+            ContingencyId::new("invalid-batch").unwrap(),
+            vec![
+                DcContingencyAction::OpenBranch {
+                    branch: branch.clone(),
+                },
+                DcContingencyAction::OpenBranch { branch },
+            ],
+        );
+
+        let study = DcContingencyInstance::new(
+            base.clone(),
+            vec![valid_sibling, invalid_batch],
+        )
+        .unwrap();
+
+        assert!(study.cases()[0].is_prepared());
+        assert!(!study.cases()[1].is_prepared());
+        assert_eq!(
+            study.cases()[1]
+                .preparation_failure()
+                .unwrap()
+                .kind(),
+            DcContingencyFailureKind::InvalidAction
+        );
+        assert_eq!(
+            study.cases()[1]
+                .preparation_failure()
+                .unwrap()
+                .diagnostic_code(),
+            Some("VALIDATE.UPDATE.DUPLICATE_FIELD")
+        );
+        assert!(base.network().branches()[0].in_service);
+        assert!(base.network().generators()[0].in_service);
+        assert!(!study.cases()[0].instance().unwrap().network().generators()[0].in_service);
+        assert!(study.cases()[0].instance().unwrap().network().branches()[0].in_service);
+    }
+
+    #[test]
     fn unresolved_outage_is_retained_without_discarding_prepared_siblings() {
         let base = base_instance();
         let valid = DcContingencyDefinition::new(
