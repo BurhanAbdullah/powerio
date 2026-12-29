@@ -429,10 +429,10 @@ mod tests {
         DcPfInstance::from_network(network).unwrap()
     }
 
-    fn branch_id(instance: &DcPfInstance) -> ComponentId {
+    fn branch_id(instance: &DcPfInstance, row: usize) -> ComponentId {
         ComponentId::new(
             "branch",
-            instance.network().branches()[0].uid.as_deref().unwrap(),
+            instance.network().branches()[row].uid.as_deref().unwrap(),
         )
         .unwrap()
     }
@@ -451,7 +451,7 @@ mod tests {
         let first = DcContingencyDefinition::new(
             ContingencyId::new("case-001").unwrap(),
             vec![DcContingencyAction::OpenBranch {
-                branch: branch_id(&base),
+                branch: branch_id(&base, 0),
             }],
         )
         .with_label("same source name");
@@ -476,12 +476,56 @@ mod tests {
     }
 
     #[test]
+    fn multi_element_n_k_case_is_applied_atomically_from_the_same_base() {
+        let mut network = BalancedNetwork::new("dc-n-k", 100.0);
+        network.buses_mut().extend([
+            Bus::new(BusId(1), BusType::Ref, 230.0),
+            Bus::new(BusId(2), BusType::Pq, 230.0),
+            Bus::new(BusId(3), BusType::Pq, 230.0),
+        ]);
+        network.branches_mut().extend([
+            Branch::new(BusId(1), BusId(2), 0.01, 0.1),
+            Branch::new(BusId(1), BusId(3), 0.02, 0.2),
+        ]);
+        let mut generator = Generator::new(BusId(1));
+        generator.pg = 75.0;
+        network.generators_mut().push(generator);
+        let base = DcPfInstance::from_network(network).unwrap();
+        let branch_a = branch_id(&base, 0);
+        let branch_b = branch_id(&base, 1);
+        let single = DcContingencyDefinition::new(
+            ContingencyId::new("n-1-a").unwrap(),
+            vec![DcContingencyAction::OpenBranch {
+                branch: branch_a.clone(),
+            }],
+        );
+        let multiple = DcContingencyDefinition::new(
+            ContingencyId::new("n-2-a-b").unwrap(),
+            vec![
+                DcContingencyAction::OpenBranch { branch: branch_a },
+                DcContingencyAction::OpenBranch { branch: branch_b },
+            ],
+        );
+
+        let study = DcContingencyInstance::new(base.clone(), vec![single, multiple]).unwrap();
+        let single_id = ContingencyId::new("n-1-a").unwrap();
+        let multiple_id = ContingencyId::new("n-2-a-b").unwrap();
+
+        assert!(base.network().branches().iter().all(|branch| branch.in_service));
+        assert!(!study.case(&single_id).unwrap().instance().unwrap().network().branches()[0].in_service);
+        assert!(study.case(&single_id).unwrap().instance().unwrap().network().branches()[1].in_service);
+        assert!(study.case(&multiple_id).unwrap().instance().unwrap().network().branches().iter().all(|branch| !branch.in_service));
+        assert_eq!(study.case(&single_id).unwrap().id(), &single_id);
+        assert_eq!(study.case(&multiple_id).unwrap().id(), &multiple_id);
+    }
+
+    #[test]
     fn unresolved_outage_is_retained_without_discarding_prepared_siblings() {
         let base = base_instance();
         let valid = DcContingencyDefinition::new(
             ContingencyId::new("valid").unwrap(),
             vec![DcContingencyAction::OpenBranch {
-                branch: branch_id(&base),
+                branch: branch_id(&base, 0),
             }],
         );
         let unresolved = DcContingencyDefinition::new(
@@ -527,7 +571,7 @@ mod tests {
         let already_open = DcContingencyDefinition::new(
             ContingencyId::new("already-open").unwrap(),
             vec![DcContingencyAction::OpenBranch {
-                branch: branch_id(&open_base),
+                branch: branch_id(&open_base, 0),
             }],
         );
         let study = DcContingencyInstance::new(open_base, vec![already_open]).unwrap();
