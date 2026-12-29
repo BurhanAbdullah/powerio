@@ -213,14 +213,14 @@ pub use powerio_prob::solution::{SocwrOpfDuals, SocwrOpfSolution, SocwrOpfValues
 /// vocabulary lives in [`powerio_prob`]; these types sit at the facade root so
 /// a consumer does not need a second PowerIO dependency to name its boundary.
 pub use powerio_prob::{
-    ContingencyId, DcContingencyAction, DcContingencyCase, DcContingencyDefinition,
-    DcContingencyFailure, DcContingencyFailureKind, DcContingencyInstance,
-    DcContingencyOutcome, DcContingencyReport, DcContingencyResult, MAX_CONTINGENCY_ID_BYTES,
     AcBusSpecification, AcOpfInstance, AcOpfSolution, AcOtsInstance, AcOtsOptions, AcOtsSolution,
     AcPfInstance, AcPfSolution, AcScucInstance, AcScucSolution, ActivePower, ActivePowerUnit,
     ApparentPower, ApparentPowerUnit, BalancedCalculationInstance, BranchCurrentLimit,
-    BranchSelection, BranchSwitchingCost, CalculationUpdate, CurrentLimitPolicy,
-    DcBusSpecification, DcOpfInstance, DcOpfSolution, DcPfInstance, DcPfSolution,
+    BranchSelection, BranchSwitchingCost, CalculationUpdate, ContingencyId,
+    CurrentLimitPolicy, DcBusSpecification, DcContingencyAction, DcContingencyCase,
+    DcContingencyDefinition, DcContingencyFailure, DcContingencyFailureKind,
+    DcContingencyInstance, DcContingencyOutcome, DcContingencyReport, DcContingencyResult,
+    DcOpfInstance, DcOpfSolution, DcPfInstance, DcPfSolution,
     EffectiveLoadBranchPower, IslandingPolicy, LinDist3FlowApplicability,
     LinDist3FlowApplicabilityStatus, LinDist3FlowBuildOptions, LinDist3FlowLimitCheck,
     LinDist3FlowLimitKind, LinDist3FlowNode, LinDist3FlowOpfInstance, LinDist3FlowOpfSolution,
