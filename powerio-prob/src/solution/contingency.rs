@@ -416,47 +416,35 @@ mod tests {
     #[test]
     fn base_case_outcome_is_separate_and_must_match_the_exact_base_instance() {
         let study = Arc::new(sample_study());
-        let results = study
-            .cases()
-            .iter()
-            .map(|case| DcContingencyResult::new(case.id().clone(), solver_failure()))
-            .collect();
-        let report = DcContingencyReport::new(Arc::clone(&study), results).unwrap();
+        let make_results = || {
+            study
+                .cases()
+                .iter()
+                .map(|case| DcContingencyResult::new(case.id().clone(), solver_failure()))
+                .collect::<Vec<_>>()
+        };
 
         let base = study.shared_base_instance();
-        let bus_count = base.network().buses().len();
-        let branch_count = base.network().branches().len();
         let base_solution = DcPfSolution::new(
             Arc::clone(&base),
             Termination::Converged,
-            vec![0.0; bus_count],
-            vec![0.0; bus_count],
-            vec![0.0; branch_count],
-            vec![0.0; branch_count],
+            vec![0.0; base.network().buses().len()],
+            vec![0.0; base.network().buses().len()],
+            vec![0.0; base.network().branches().len()],
+            vec![0.0; base.network().branches().len()],
             vec![],
         )
         .unwrap();
-        let report = report
-            .with_base_outcome(DcContingencyOutcome::Solution(base_solution))
-            .unwrap();
+        let report = DcContingencyReport::new_with_base_outcome(
+            Arc::clone(&study),
+            make_results(),
+            DcContingencyOutcome::Solution(base_solution),
+        )
+        .unwrap();
         assert!(matches!(
             report.base_outcome(),
             Some(DcContingencyOutcome::Solution(_))
         ));
-        let duplicate = report
-            .clone()
-            .with_base_outcome(DcContingencyOutcome::Failed(
-                DcContingencyFailure::new(
-                    DcContingencyFailureKind::SolverFailure,
-                    "duplicate base result",
-                )
-                .unwrap(),
-            ))
-            .unwrap_err();
-        assert_eq!(
-            duplicate.code().code,
-            "BUILD.CONTINGENCY.BASE_OUTCOME_DUPLICATE"
-        );
 
         let other = sample_study();
         let other_base = other.shared_base_instance();
@@ -471,10 +459,12 @@ mod tests {
         )
         .unwrap();
         assert!(
-            report
-                .clone()
-                .with_base_outcome(DcContingencyOutcome::Solution(foreign))
-                .is_err()
+            DcContingencyReport::new_with_base_outcome(
+                Arc::clone(&study),
+                make_results(),
+                DcContingencyOutcome::Solution(foreign),
+            )
+            .is_err()
         );
     }
 
