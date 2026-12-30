@@ -55,6 +55,15 @@ preparation must retain that exact preparation failure in the report. The option
 base-case outcome is separate and any base solution must refer to the exact base
 calculation instance.
 
+The report copies each requested case's stable ID, optional display label, and
+outage actions into its ordered result metadata. It does not retain the study or
+all prepared case inputs after validation. A successful DcPfSolution keeps its
+exact calculation input alive through its existing shared owner. A failed case
+with no solution releases its prepared input when the consumed study and other
+caller references are dropped. An optional successful base outcome similarly
+keeps the base input alive only through its solution. This avoids holding every
+intermediate network for the full report lifetime.
+
 The `Arc` identity check is an in-process ownership invariant. It prevents stale
 or swapped solutions from being paired with a case that happens to have similar
 network data. It is not a persistent identity token and does not claim that a
@@ -91,7 +100,7 @@ The new `powerio-prob` unit tests cover independent case preparation, base
 immutability, duplicate labels with distinct IDs, multi-element atomic outages,
 unresolved equipment, invalid actions, bounded identifiers and labels, validated
 definition/failure JSON round trips, reversed result delivery, exact input
-association, report coverage, preparation-failure retention, and non-converged
+association, report coverage, preparation-failure retention, post-report input release, and non-converged
 typed solutions.
 
 These tests have been added to the branch but have **not yet been executed** in
