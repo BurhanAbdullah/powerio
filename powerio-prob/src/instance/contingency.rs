@@ -337,7 +337,7 @@ fn prepare_case(
         .collect::<Result<Vec<_>, _>>()?;
 
     let mut prepared = base.clone();
-    apply_updates(&mut prepared, &updates).map_err(failure_from_error)?;
+    apply_updates(&mut prepared, &updates).map_err(|error| failure_from_error(&error))?;
     Ok(prepared)
 }
 
@@ -359,7 +359,7 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
                     Some("VALIDATE.UPDATE.COMPONENT_TYPE"),
-                    format!("branch outage received component identity '{}'", branch),
+                    format!("branch outage received component identity '{branch}'"),
                 ));
             }
             let mut matches = network
@@ -370,21 +370,21 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
                     Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN"),
-                    format!("no branch has persistent identity '{}'", branch),
+                    format!("no branch has persistent identity '{branch}'"),
                 ));
             };
             if matches.next().is_some() {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
-                    format!("branch identity '{}' resolves to more than one row", branch),
+                    format!("branch identity '{branch}' resolves to more than one row"),
                 ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
                     Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
-                    format!("branch '{}' is already out of service", branch),
+                    format!("branch '{branch}' is already out of service"),
                 ));
             }
             OperatingPointUpdate::BranchInService {
@@ -397,7 +397,7 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::InvalidAction,
                     Some("VALIDATE.UPDATE.COMPONENT_TYPE"),
-                    format!("generator outage received component identity '{}'", generator),
+                    format!("generator outage received component identity '{generator}'"),
                 ));
             }
             let mut matches = network
@@ -408,21 +408,21 @@ fn action_update(
                 return Err(preparation_failure(
                     DcContingencyFailureKind::UnknownEquipment,
                     Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN"),
-                    format!("no generator has persistent identity '{}'", generator),
+                    format!("no generator has persistent identity '{generator}'"),
                 ));
             };
             if matches.next().is_some() {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::AmbiguousEquipment,
                     Some("VALIDATE.UPDATE.COMPONENT_AMBIGUOUS"),
-                    format!("generator identity '{}' resolves to more than one row", generator),
+                    format!("generator identity '{generator}' resolves to more than one row"),
                 ));
             }
             if !row.in_service {
                 return Err(preparation_failure(
                     DcContingencyFailureKind::EquipmentNotInService,
                     Some("BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE"),
-                    format!("generator '{}' is already out of service", generator),
+                    format!("generator '{generator}' is already out of service"),
                 ));
             }
             OperatingPointUpdate::GeneratorInService {
@@ -434,14 +434,15 @@ fn action_update(
     Ok(CalculationUpdate::OperatingPoint(update))
 }
 
-fn failure_from_error(error: powerio_core::Error) -> DcContingencyFailure {
+fn failure_from_error(error: &powerio_core::Error) -> DcContingencyFailure {
     let diagnostic_code = error.info().map(|info| info.code);
     let code = diagnostic_code.unwrap_or("");
     let kind = match code {
         "VALIDATE.UPDATE.COMPONENT_UNKNOWN" => DcContingencyFailureKind::UnknownEquipment,
         "VALIDATE.UPDATE.COMPONENT_AMBIGUOUS" => DcContingencyFailureKind::AmbiguousEquipment,
-        "VALIDATE.UPDATE.COMPONENT_TYPE" => DcContingencyFailureKind::InvalidAction,
-        "VALIDATE.UPDATE.DUPLICATE_FIELD" => DcContingencyFailureKind::InvalidAction,
+        "VALIDATE.UPDATE.COMPONENT_TYPE" | "VALIDATE.UPDATE.DUPLICATE_FIELD" => {
+            DcContingencyFailureKind::InvalidAction
+        },
         _ => DcContingencyFailureKind::PreparationFailure,
     };
     preparation_failure(kind, diagnostic_code, error.to_string())
