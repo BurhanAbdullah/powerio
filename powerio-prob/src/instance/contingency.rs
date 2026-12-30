@@ -469,7 +469,7 @@ mod tests {
         generator.pg = 50.0;
         network.generators_mut().push(generator);
         let initial_point = BalancedOperatingPointBuilder::for_point(network.clone())
-            .bus_voltage_angles(vec![0.0; network.buses().len()])
+            .bus_voltage_angles(vec![0.0, 0.125])
             .build_point()
             .unwrap();
         DcPfInstance::from_network_with_hvdc(network, HvdcTreatment::Ignore)
@@ -542,7 +542,10 @@ mod tests {
                 base.branch_susceptance_formula()
             );
             assert_eq!(prepared.hvdc_treatment(), base.hvdc_treatment());
-            assert!(prepared.initial_point().is_some());
+            assert_eq!(
+                prepared.initial_point().unwrap().bus_voltage_angle(BusId(2)),
+                Some(0.125)
+            );
         }
     }
 
