@@ -49,7 +49,9 @@ source selection order even after result delivery was reordered.
 
 Each outcome is either:
 - a `DcPfSolution` attached to the exact `Arc<DcPfInstance>` prepared for that case; or
-- a structured `DcContingencyFailure` when no typed solution exists.
+- a structured `DcContingencyFailure` when no typed solution exists. Its failure
+  taxonomy distinguishes invalid/unresolved equipment, unsupported features,
+  islanding, solver execution failure, and incomplete measurement payloads.
 
 A typed solution with a non-converged termination (for example, iteration limit)
 is retained as a solution, not replaced by a generic failure. A case that failed
