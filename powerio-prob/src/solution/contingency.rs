@@ -299,11 +299,13 @@ mod tests {
                 DcContingencyDefinition::new(
                     ContingencyId::new("case-a").unwrap(),
                     vec![DcContingencyAction::OpenBranch { branch }],
-                ),
+                )
+                .with_label("same source label"),
                 DcContingencyDefinition::new(
                     ContingencyId::new("case-b").unwrap(),
                     vec![DcContingencyAction::OpenGenerator { generator }],
-                ),
+                )
+                .with_label("same source label"),
             ],
         )
         .unwrap()
