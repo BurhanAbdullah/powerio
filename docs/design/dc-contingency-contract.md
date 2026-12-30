@@ -43,7 +43,9 @@ to their requested case. An empty action list is an explicit N-0/base row.
 
 A `DcContingencyReport` requires exactly one outcome for each requested case.
 Results may arrive in any order; the report restores request order by stable ID,
-never by display label or arrival position.
+never by display label or arrival position. Each assembled result also exposes
+its original zero-based request position explicitly, so callers can retain the
+source selection order even after result delivery was reordered.
 
 Each outcome is either:
 - a `DcPfSolution` attached to the exact `Arc<DcPfInstance>` prepared for that case; or
