@@ -31,6 +31,8 @@ pub enum DcContingencyFailureKind {
     Islanding,
     /// The selected numerical backend failed without returning a solution.
     SolverFailure,
+    /// A backend returned a missing, truncated, or shape-inconsistent measurement payload.
+    IncompleteMeasurements,
     /// The selected backend does not support this case or model feature.
     Unsupported,
 }
