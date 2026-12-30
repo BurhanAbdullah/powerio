@@ -3,6 +3,8 @@
 **Status:** design spike only; not a public API proposal and not ready for a PowerIO pull request.  
 **Decision boundary:** preserve the #982/#985 decision: PowerIO owns calculation inputs/results; downstream consumers own execution, scheduling, retries, caches, and dataset policy.
 
+**Implementation target:** the Rust `eigenergy/powerio` repository, specifically its `powerio-prob` crate. The separate `eigenergy/PowerIO.jl` repository is a downstream language-binding/consumer path for qualification, not the location for `DcContingencyInstance` or `DcContingencyReport`.
+
 ## 1. Why this spike exists
 
 PowerIO already provides a typed **DcPfInstance** and a **DcPfSolution** that retains the exact **Arc<DcPfInstance>** it solves. Typed **CalculationUpdate** / **OperatingPointUpdate** values target persistent **ComponentId**s. **powerio-tx** can parse, expand, and resolve PSS/E contingency definitions into action-ordered **ResolvedCase** values.
