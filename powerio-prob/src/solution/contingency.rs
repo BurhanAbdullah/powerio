@@ -7,7 +7,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
-    contingency::DcContingencyFailure,
+    contingency::{contingency_error, DcContingencyFailure},
     diagnostics::codes,
     instance::{ContingencyId, DcContingencyAction, DcContingencyInstance},
     solution::DcPfSolution,
