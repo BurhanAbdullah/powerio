@@ -89,8 +89,9 @@ impl DcContingencyFailure {
         })
     }
 
-    /// Attach a registered PowerIO diagnostic code for machine-readable
-    /// downstream classification.
+    /// Attach a PowerIO diagnostic code for machine-readable downstream
+    /// classification. The code's syntax is validated; registry membership is
+    /// not required because downstream consumers may extend the registry.
     pub fn with_diagnostic_code(
         mut self,
         code: impl Into<String>,
