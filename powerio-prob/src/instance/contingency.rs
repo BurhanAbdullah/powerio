@@ -450,6 +450,7 @@ fn failure_from_error(error: powerio_core::Error) -> DcContingencyFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::operating::BalancedOperatingPointBuilder;
     use powerio_tx::{
         BalancedNetwork, Branch, BranchSusceptanceFormula, Bus, BusId, BusType, Generator,
         HvdcTreatment,
@@ -467,11 +468,16 @@ mod tests {
         let mut generator = Generator::new(BusId(2));
         generator.pg = 50.0;
         network.generators_mut().push(generator);
+        let initial_point = BalancedOperatingPointBuilder::for_point(network.clone())
+            .bus_voltage_angles(vec![0.0; network.buses().len()])
+            .build_point()
+            .unwrap();
         DcPfInstance::from_network_with_hvdc(network, HvdcTreatment::Ignore)
             .unwrap()
             .with_branch_susceptance_formula(
                 BranchSusceptanceFormula::SeriesSusceptanceNoPhaseShift,
             )
+            .with_initial_point(initial_point)
     }
 
     fn branch_id(instance: &DcPfInstance, row: usize) -> ComponentId {
@@ -536,6 +542,7 @@ mod tests {
                 base.branch_susceptance_formula()
             );
             assert_eq!(prepared.hvdc_treatment(), base.hvdc_treatment());
+            assert!(prepared.initial_point().is_some());
         }
     }
 
