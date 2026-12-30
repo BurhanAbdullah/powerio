@@ -16,6 +16,7 @@
 //! identity, with the numerical limits staying on the network.
 
 pub(crate) mod balanced;
+mod contingency;
 mod constraints;
 mod lindist3flow;
 mod mc_sequential;
@@ -26,6 +27,10 @@ mod ots;
 mod scuc;
 pub mod scuc_inputs;
 
+pub use contingency::{
+    ContingencyId, DcContingencyAction, DcContingencyCase, DcContingencyDefinition,
+    DcContingencyInstance, MAX_CONTINGENCY_ID_BYTES,
+};
 pub use balanced::{
     AcBusSpecification, AcOpfInstance, AcPfInstance, DcBusSpecification, DcOpfInstance,
     DcPfInstance,
