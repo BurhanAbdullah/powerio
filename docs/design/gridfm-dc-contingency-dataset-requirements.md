@@ -71,7 +71,7 @@ Each requested contingency must produce one explicit case outcome, including cas
 - solver non-convergence;
 - solver execution failure;
 - failed preparation or invalid input;
-- incomplete/missing measurement payload.
+- incomplete/missing measurement payload (portable PowerIO failure kind `IncompleteMeasurements`).
 
 The PowerIO report carries portable calculation outcomes and exact input/result association. It must not import Tellegen's `OutageStatus` or GridFM-specific labels as a general PowerIO outcome enum.
 
