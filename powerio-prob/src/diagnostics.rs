@@ -50,8 +50,6 @@ pub mod codes {
             "a contingency outage targets equipment that is already out of service", category = Data;
         BUILD_CONTINGENCY_FAILURE_MESSAGE_INVALID = "BUILD.CONTINGENCY.FAILURE_MESSAGE_INVALID", Error,
             "a contingency failure message is empty or exceeds its bound", category = Data;
-        BUILD_CONTINGENCY_BASE_OUTCOME_DUPLICATE = "BUILD.CONTINGENCY.BASE_OUTCOME_DUPLICATE", Error,
-            "a contingency report already has a base-case outcome", category = Data;
         BUILD_CONTINGENCY_RESULT_COVERAGE = "BUILD.CONTINGENCY.RESULT_COVERAGE", Error,
             "a contingency report does not contain exactly one outcome per requested case", category = Data;
         BUILD_CONTINGENCY_RESULT_ID_UNKNOWN = "BUILD.CONTINGENCY.RESULT_ID_UNKNOWN", Error,
