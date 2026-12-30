@@ -5,7 +5,7 @@ run-name: ${{ (github.event_name == 'release' || github.event_name == 'workflow_
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feat/dc-contingency-prob-api" ]
   # No branch filter: stacked PRs must run this too (see rust.yml).
   pull_request:
     # Skip pull requests that touch none of the wheel's inputs (evaluation harnesses,
