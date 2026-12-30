@@ -7,7 +7,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
-    contingency::{contingency_error, DcContingencyFailure, DcContingencyFailureKind},
+    contingency::DcContingencyFailure,
     diagnostics::codes,
     instance::{ContingencyId, DcContingencyAction, DcContingencyInstance},
     solution::DcPfSolution,
@@ -22,7 +22,7 @@ use crate::{
 #[non_exhaustive]
 pub enum DcContingencyOutcome {
     /// The backend returned a typed solution for this case's exact input.
-    Solution(DcPfSolution),
+    Solution(Box<DcPfSolution>),
     /// No typed solution was available for this case.
     Failed(DcContingencyFailure),
 }
@@ -108,7 +108,9 @@ impl DcContingencyReport {
         instance: Arc<DcContingencyInstance>,
         results: Vec<DcContingencyResult>,
     ) -> Result<Self, crate::Error> {
-        Self::assemble(instance, results, None)
+        let report = Self::assemble(&instance, results, None)?;
+        drop(instance);
+        Ok(report)
     }
 
     /// Assemble a complete report with a separate base-case outcome.
@@ -125,11 +127,13 @@ impl DcContingencyReport {
         results: Vec<DcContingencyResult>,
         base_outcome: DcContingencyOutcome,
     ) -> Result<Self, crate::Error> {
-        Self::assemble(instance, results, Some(base_outcome))
+        let report = Self::assemble(&instance, results, Some(base_outcome))?;
+        drop(instance);
+        Ok(report)
     }
 
     fn assemble(
-        instance: Arc<DcContingencyInstance>,
+        instance: &DcContingencyInstance,
         results: Vec<DcContingencyResult>,
         base_outcome: Option<DcContingencyOutcome>,
     ) -> Result<Self, crate::Error> {
@@ -211,16 +215,16 @@ impl DcContingencyReport {
             ordered.push(result);
         }
 
-        if let Some(DcContingencyOutcome::Solution(solution)) = &base_outcome {
-            if !Arc::ptr_eq(
+        if let Some(DcContingencyOutcome::Solution(solution)) = &base_outcome
+            && !Arc::ptr_eq(
                 &solution.shared_instance(),
                 &instance.shared_base_instance(),
-            ) {
-                return Err(contingency_error(
-                    &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
-                    "the base-case solution is attached to a different DC calculation input",
-                ));
-            }
+            )
+        {
+            return Err(contingency_error(
+                &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
+                "the base-case solution is attached to a different DC calculation input",
+            ));
         }
 
         let result_indices = ordered
@@ -261,6 +265,7 @@ impl DcContingencyReport {
 mod tests {
     use super::*;
     use crate::{
+        contingency::DcContingencyFailureKind,
         instance::{
             ContingencyId, DcContingencyAction, DcContingencyDefinition,
             DcContingencyInstance, DcPfInstance,
@@ -395,7 +400,7 @@ mod tests {
                 DcContingencyResult::new(second.clone(), solver_failure()),
                 DcContingencyResult::new(
                     first.clone(),
-                    DcContingencyOutcome::Solution(solution),
+                    DcContingencyOutcome::Solution(Box::new(solution)),
                 ),
             ],
         )
@@ -443,7 +448,7 @@ mod tests {
         let results = vec![
             DcContingencyResult::new(
                 study.cases()[0].id().clone(),
-                DcContingencyOutcome::Solution(successful_solution),
+                DcContingencyOutcome::Solution(Box::new(successful_solution)),
             ),
             DcContingencyResult::new(study.cases()[1].id().clone(), solver_failure()),
         ];
@@ -486,7 +491,7 @@ mod tests {
         let report = DcContingencyReport::new_with_base_outcome(
             Arc::clone(&study),
             make_results(),
-            DcContingencyOutcome::Solution(base_solution),
+            DcContingencyOutcome::Solution(Box::new(base_solution)),
         )
         .unwrap();
         assert!(matches!(
@@ -510,7 +515,7 @@ mod tests {
             DcContingencyReport::new_with_base_outcome(
                 Arc::clone(&study),
                 make_results(),
-                DcContingencyOutcome::Solution(foreign),
+                DcContingencyOutcome::Solution(Box::new(foreign)),
             )
             .is_err()
         );
@@ -525,10 +530,10 @@ mod tests {
             .map(|case| {
                 DcContingencyResult::new(
                     case.id().clone(),
-                    DcContingencyOutcome::Solution(solution_for(
+                    DcContingencyOutcome::Solution(Box::new(solution_for(
                         case,
                         Termination::IterationLimit,
-                    )),
+                    ))),
                 )
             })
             .collect();
@@ -576,7 +581,7 @@ mod tests {
         };
         let foreign_result = DcContingencyResult::new(
             study.cases()[0].id().clone(),
-            DcContingencyOutcome::Solution(foreign_solution),
+            DcContingencyOutcome::Solution(Box::new(foreign_solution)),
         );
         assert!(DcContingencyReport::new(Arc::clone(&study), vec![foreign_result]).is_err());
     }
@@ -626,7 +631,7 @@ mod tests {
                 vec![
                     DcContingencyResult::new(
                         first,
-                        DcContingencyOutcome::Solution(wrong_solution),
+                        DcContingencyOutcome::Solution(Box::new(wrong_solution)),
                     ),
                     DcContingencyResult::new(second, solver_failure()),
                 ],
