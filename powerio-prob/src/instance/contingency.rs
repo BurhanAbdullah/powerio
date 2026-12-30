@@ -450,7 +450,10 @@ fn failure_from_error(error: powerio_core::Error) -> DcContingencyFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use powerio_tx::{BalancedNetwork, Branch, Bus, BusId, BusType, Generator};
+    use powerio_tx::{
+        BalancedNetwork, Branch, BranchSusceptanceFormula, Bus, BusId, BusType, Generator,
+        HvdcTreatment,
+    };
 
     fn base_instance() -> DcPfInstance {
         let mut network = BalancedNetwork::new("dc-contingency", 100.0);
@@ -464,7 +467,11 @@ mod tests {
         let mut generator = Generator::new(BusId(2));
         generator.pg = 50.0;
         network.generators_mut().push(generator);
-        DcPfInstance::from_network(network).unwrap()
+        DcPfInstance::from_network_with_hvdc(network, HvdcTreatment::Ignore)
+            .unwrap()
+            .with_branch_susceptance_formula(
+                BranchSusceptanceFormula::SeriesSusceptanceNoPhaseShift,
+            )
     }
 
     fn branch_id(instance: &DcPfInstance, row: usize) -> ComponentId {
@@ -519,6 +526,17 @@ mod tests {
         );
         assert_eq!(study.cases()[0].label(), study.cases()[1].label());
         assert_ne!(study.cases()[0].id(), study.cases()[1].id());
+
+        // Updating each case must preserve the calculation semantics inherited
+        // from the exact base input, not rebuild them from network defaults.
+        for case in study.cases() {
+            let prepared = case.instance().unwrap();
+            assert_eq!(
+                prepared.branch_susceptance_formula(),
+                base.branch_susceptance_formula()
+            );
+            assert_eq!(prepared.hvdc_treatment(), base.hvdc_treatment());
+        }
     }
 
     #[test]
