@@ -130,7 +130,7 @@ Inspected default-branch heads on 2026-12-30:
 
 - PowerIO: `eigenergy/powerio` `9eb173592a652a72cd9f09de264e633aa3e71feb`
 - PowerIO.jl: `eigenergy/PowerIO.jl` `f4c33f03f4a707c601049859a18518233638a036`
-- Tellegen: `eigenergy/tellegen` `ba746a85329b9839094b01ef1472fceccc56ed`
+- Tellegen: `eigenergy/tellegen` `ba746a85329b9839099b4b01ef1472fceccc56ed`
 - GridFM DataKit: `gridfm/gridfm-datakit` `558e962e551267b57b141a5c8063742e3edc41e0`
 
 Relevant source paths are cited inline above. Source inspection is not equivalent to running the test matrix.
