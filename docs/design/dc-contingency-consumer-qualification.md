@@ -69,7 +69,35 @@ The shared API must be exercised by actual consumers, not merely by mocks or sou
 
 The existing PowerIO solver-free outage-preparation example and Tellegen's existing replay tests are useful baselines, but neither proves that a new `DcContingencyReport` is consumed by both independent consumers.
 
-## 5. Required executable checks
+## 5. Current consumer branches and interface boundary
+
+- Tellegen fork branch: `BurhanAbdullah/tellegen:test/dc-contingency-prob-api`.
+  The new integration test constructs and solves the PowerIO contingency inputs
+  through Tellegen's DC solver, then assembles the Rust `DcContingencyReport`
+  with exact case-owned solutions. It is pinned to one exact PowerIO feature
+  commit. CI has not yet produced a result for the latest branch head.
+- PowerIO.jl fork branch: `BurhanAbdullah/PowerIO.jl:test/dc-contingency-prob-api`.
+  Its downstream harness uses only the existing Julia binding API, prepares
+  independent DC inputs, maps stable component IDs to the originating module's
+  PowerModels rows, and runs PowerModels.jl 0.21.6. It checks duplicate labels,
+  explicit positions, reverse result delivery, result/input association, an
+  unresolved action, an islanding control, and numerical sensitivity to a
+  deliberately swapped same-name outage. It does **not** construct the Rust
+  `DcContingencyReport` from Julia: Sam's #982 direction keeps Julia bindings
+  and PowerIO IR unchanged in this proposal. This is a parallel consumer
+  qualification of equivalent prepared inputs and mapping semantics, not proof
+  of direct cross-language report ingestion.
+- GridFM: source and schema requirements have been documented, but there is no
+  user-owned GridFM/DataKit fork available in the connected GitHub workspace and
+  no write permission on `gridfm/gridfm-datakit`. No GridFM adapter or dataset
+  generation run is claimed. This gate remains open.
+
+The Rust and Julia workflows are queued/pending at the time of this document
+revision. Until their exact branch heads finish with passing job results, these
+consumer branches are implementation artifacts only, not qualification passes.
+
+
+## 6. Required executable checks
 
 Run in a checkout with the exact branch head and record the output:
 
@@ -84,7 +112,7 @@ Then run the GridFM/PowerModels.jl and Tellegen consumer experiments from their 
 
 The repository's full Rust/Julia/C/Python CI matrix must also pass on the proposed commit. A workflow that did not run is not a pass.
 
-## 6. Merge and review gate
+## 7. Merge and review gate
 
 Do not open an upstream PR or tag Sam for API review until:
 
