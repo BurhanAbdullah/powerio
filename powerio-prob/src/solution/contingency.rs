@@ -9,7 +9,7 @@ use std::{collections::BTreeMap, sync::Arc};
 use crate::{
     contingency::{contingency_error, DcContingencyFailure, DcContingencyFailureKind},
     diagnostics::codes,
-    instance::{ContingencyId, DcContingencyInstance},
+    instance::{ContingencyId, DcContingencyAction, DcContingencyInstance},
     solution::DcPfSolution,
 };
 
@@ -31,15 +31,22 @@ pub enum DcContingencyOutcome {
 #[derive(Clone, Debug)]
 pub struct DcContingencyResult {
     contingency_id: ContingencyId,
+    label: Option<String>,
+    actions: Vec<DcContingencyAction>,
     outcome: DcContingencyOutcome,
 }
 
 impl DcContingencyResult {
     /// Associate an outcome with one stable case identity.
+    ///
+    /// The report fills the source label and explicit actions from the matching
+    /// requested case when it validates and orders this result.
     #[must_use]
     pub fn new(contingency_id: ContingencyId, outcome: DcContingencyOutcome) -> Self {
         Self {
             contingency_id,
+            label: None,
+            actions: Vec::new(),
             outcome,
         }
     }
@@ -48,6 +55,18 @@ impl DcContingencyResult {
     #[must_use]
     pub fn contingency_id(&self) -> &ContingencyId {
         &self.contingency_id
+    }
+
+    /// Optional source/display label. Labels may repeat across cases.
+    #[must_use]
+    pub fn label(&self) -> Option<&str> {
+        self.label.as_deref()
+    }
+
+    /// Original outage actions, addressed by persistent component identity.
+    #[must_use]
+    pub fn actions(&self) -> &[DcContingencyAction] {
+        &self.actions
     }
 
     /// The solver or preparation outcome.
@@ -60,22 +79,27 @@ impl DcContingencyResult {
 /// Complete report for one DC contingency input.
 ///
 /// Construction requires exactly one outcome for every requested case. A
-/// solution must share the exact prepared instance held by that case. A case
-/// whose preparation failed can only be represented by that original failure.
+/// solution must share the exact prepared instance held by that case. The
+/// report copies stable case metadata and outcomes, but does not retain the
+/// study or failed cases' prepared inputs. Successful solutions own their
+/// exact calculation inputs through their existing shared instance handles.
 #[derive(Clone, Debug)]
 pub struct DcContingencyReport {
-    instance: Arc<DcContingencyInstance>,
     base_outcome: Option<DcContingencyOutcome>,
     results: Vec<DcContingencyResult>,
     result_indices: BTreeMap<ContingencyId, usize>,
 }
 
 impl DcContingencyReport {
-    /// Assemble a complete report.
+    /// Assemble a complete report without a base-case outcome.
     ///
     /// Result arrival order is irrelevant; stored results follow the original
     /// request order. Missing, duplicate, unknown, or mismatched results are
     /// rejected rather than silently paired by position or display label.
+    ///
+    /// After construction, inputs are retained only by successful typed
+    /// solutions. Prepared inputs for failed cases are released with the
+    /// consumed study once the caller has dropped any other references.
     ///
     /// # Errors
     /// A result is missing, duplicated, unknown, or carries a solution tied to
@@ -83,6 +107,31 @@ impl DcContingencyReport {
     pub fn new(
         instance: Arc<DcContingencyInstance>,
         results: Vec<DcContingencyResult>,
+    ) -> Result<Self, crate::Error> {
+        Self::assemble(instance, results, None)
+    }
+
+    /// Assemble a complete report with a separate base-case outcome.
+    ///
+    /// A base solution must share the exact base calculation input. The report
+    /// does not retain a second reference to that input; a successful solution
+    /// itself keeps the input alive.
+    ///
+    /// # Errors
+    /// The report coverage is invalid, a case solution is mismatched, or the
+    /// base solution was constructed against a different calculation input.
+    pub fn new_with_base_outcome(
+        instance: Arc<DcContingencyInstance>,
+        results: Vec<DcContingencyResult>,
+        base_outcome: DcContingencyOutcome,
+    ) -> Result<Self, crate::Error> {
+        Self::assemble(instance, results, Some(base_outcome))
+    }
+
+    fn assemble(
+        instance: Arc<DcContingencyInstance>,
+        results: Vec<DcContingencyResult>,
+        base_outcome: Option<DcContingencyOutcome>,
     ) -> Result<Self, crate::Error> {
         if results.len() != instance.cases().len() {
             return Err(contingency_error(
@@ -96,7 +145,7 @@ impl DcContingencyReport {
         }
 
         let mut by_id = BTreeMap::new();
-        for result in results {
+        for mut result in results {
             let case = instance.case(result.contingency_id()).ok_or_else(|| {
                 contingency_error(
                     &codes::BUILD_CONTINGENCY_RESULT_ID_UNKNOWN,
@@ -143,6 +192,8 @@ impl DcContingencyReport {
                 }
             }
 
+            result.label = case.label().map(str::to_owned);
+            result.actions = case.actions().to_vec();
             by_id.insert(result.contingency_id().clone(), result);
         }
 
@@ -160,42 +211,10 @@ impl DcContingencyReport {
             ordered.push(result);
         }
 
-        let result_indices = ordered
-            .iter()
-            .enumerate()
-            .map(|(index, result)| (result.contingency_id().clone(), index))
-            .collect();
-
-        Ok(Self {
-            instance,
-            base_outcome: None,
-            results: ordered,
-            result_indices,
-        })
-    }
-
-    /// Attach the optional base-case outcome after verifying that any solution
-    /// is tied to the exact base calculation instance.
-    ///
-    /// Consumers that do not solve the base case may leave it absent; a
-    /// nonconverged typed solution retains its original termination state.
-    ///
-    /// # Errors
-    /// A solution was constructed against a different base calculation input.
-    pub fn with_base_outcome(
-        mut self,
-        outcome: DcContingencyOutcome,
-    ) -> Result<Self, crate::Error> {
-        if self.base_outcome.is_some() {
-            return Err(contingency_error(
-                &codes::BUILD_CONTINGENCY_BASE_OUTCOME_DUPLICATE,
-                "the report already contains a base-case outcome",
-            ));
-        }
-        if let DcContingencyOutcome::Solution(solution) = &outcome {
+        if let Some(DcContingencyOutcome::Solution(solution)) = &base_outcome {
             if !Arc::ptr_eq(
                 &solution.shared_instance(),
-                &self.instance.shared_base_instance(),
+                &instance.shared_base_instance(),
             ) {
                 return Err(contingency_error(
                     &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
@@ -203,26 +222,24 @@ impl DcContingencyReport {
                 ));
             }
         }
-        self.base_outcome = Some(outcome);
-        Ok(self)
+
+        let result_indices = ordered
+            .iter()
+            .enumerate()
+            .map(|(index, result)| (result.contingency_id().clone(), index))
+            .collect();
+
+        Ok(Self {
+            base_outcome,
+            results: ordered,
+            result_indices,
+        })
     }
 
     /// The optional base-case outcome, if that calculation was run.
     #[must_use]
     pub fn base_outcome(&self) -> Option<&DcContingencyOutcome> {
         self.base_outcome.as_ref()
-    }
-
-    /// The exact input study this report covers.
-    #[must_use]
-    pub fn instance(&self) -> &DcContingencyInstance {
-        &self.instance
-    }
-
-    /// Shared owner of the input study.
-    #[must_use]
-    pub fn shared_instance(&self) -> Arc<DcContingencyInstance> {
-        Arc::clone(&self.instance)
     }
 
     /// Results in the original requested case order.
