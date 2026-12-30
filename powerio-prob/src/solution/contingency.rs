@@ -31,6 +31,7 @@ pub enum DcContingencyOutcome {
 #[derive(Clone, Debug)]
 pub struct DcContingencyResult {
     contingency_id: ContingencyId,
+    request_position: Option<usize>,
     label: Option<String>,
     actions: Vec<DcContingencyAction>,
     outcome: DcContingencyOutcome,
@@ -45,6 +46,7 @@ impl DcContingencyResult {
     pub fn new(contingency_id: ContingencyId, outcome: DcContingencyOutcome) -> Self {
         Self {
             contingency_id,
+            request_position: None,
             label: None,
             actions: Vec::new(),
             outcome,
@@ -55,6 +57,14 @@ impl DcContingencyResult {
     #[must_use]
     pub fn contingency_id(&self) -> &ContingencyId {
         &self.contingency_id
+    }
+
+    /// Original zero-based position in the requested contingency list.
+    ///
+    /// This is absent before the result has been assembled into a report.
+    #[must_use]
+    pub fn request_position(&self) -> Option<usize> {
+        self.request_position
     }
 
     /// Optional source/display label. Labels may repeat across cases.
@@ -202,8 +212,8 @@ impl DcContingencyReport {
         }
 
         let mut ordered = Vec::with_capacity(instance.cases().len());
-        for case in instance.cases() {
-            let result = by_id.remove(case.id()).ok_or_else(|| {
+        for (position, case) in instance.cases().iter().enumerate() {
+            let mut result = by_id.remove(case.id()).ok_or_else(|| {
                 contingency_error(
                     &codes::BUILD_CONTINGENCY_RESULT_COVERAGE,
                     format!(
@@ -212,6 +222,7 @@ impl DcContingencyReport {
                     ),
                 )
             })?;
+            result.request_position = Some(position);
             ordered.push(result);
         }
 
@@ -410,6 +421,8 @@ mod tests {
         assert_eq!(report.results()[1].contingency_id(), &second);
         assert_eq!(report.result(&first).unwrap().contingency_id(), &first);
         assert_eq!(report.result(&second).unwrap().contingency_id(), &second);
+        assert_eq!(report.results()[0].request_position(), Some(0));
+        assert_eq!(report.results()[1].request_position(), Some(1));
         assert_eq!(report.results()[0].label(), Some("same source label"));
         assert_eq!(report.results()[1].label(), Some("same source label"));
         assert_eq!(report.results()[0].actions().len(), 1);
