@@ -24,7 +24,7 @@ No new crate, default-facade re-export, `PioValue` variant, C ABI, or PowerIO IR
 | Independent case preparation | Fresh clone of the same base for each action list; atomic updates | Implemented; unit tests defined |
 | Persistent equipment identity | Branch/generator actions use type-qualified `ComponentId` values | Implemented; unit tests defined |
 | Duplicate display labels | Stable `ContingencyId` is separate from optional label | Implemented; unit tests defined |
-| Preserve request order | Cases stored in input order; report maps arbitrary result arrival by stable ID | Implemented; unit tests defined |
+| Preserve request order and position | Cases stored in input order; report maps arbitrary result arrival by stable ID and exposes the original zero-based position on each assembled result | Implemented; unit tests defined |
 | Exact solution/input match | Report requires `Arc::ptr_eq` with exact case-owned `DcPfInstance` | Implemented; unit tests defined |
 | Base immutability | Every case starts from a fresh base clone | Implemented; unit tests defined |
 | Preparation failure isolation | Unresolved/invalid case retained while siblings remain prepared | Implemented; unit tests defined |
