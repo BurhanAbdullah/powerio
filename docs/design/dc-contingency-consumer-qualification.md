@@ -31,7 +31,7 @@ No new crate, default-facade re-export, `PioValue` variant, C ABI, or PowerIO IR
 | Partial solver failure | Failed case outcome can coexist with successful sibling solutions | Implemented; unit tests defined |
 | Non-converged results | Typed `DcPfSolution` retains its original termination | Implemented; unit tests defined |
 | Complete outcome coverage | Missing, duplicate, and unknown case outcomes rejected | Implemented; unit tests defined |
-| Structured failure records | Bounded message, failure kind and optional diagnostic code; validated JSON round-trip | Implemented; unit tests defined |
+| Structured failure records | Bounded message, failure kind (including incomplete measurement payloads), optional diagnostic code; validated JSON round-trip | Implemented; unit tests defined |
 
 The unit tests are defined but have not been executed in this environment. No Rust tests, formatting, Clippy, schema checks, or workflow results are claimed.
 
