@@ -405,6 +405,10 @@ mod tests {
         assert_eq!(report.results()[1].contingency_id(), &second);
         assert_eq!(report.result(&first).unwrap().contingency_id(), &first);
         assert_eq!(report.result(&second).unwrap().contingency_id(), &second);
+        assert_eq!(report.results()[0].label(), Some("same source label"));
+        assert_eq!(report.results()[1].label(), Some("same source label"));
+        assert_eq!(report.results()[0].actions().len(), 1);
+        assert_eq!(report.results()[1].actions().len(), 1);
         assert!(matches!(
             report.results()[0].outcome(),
             DcContingencyOutcome::Solution(_)
@@ -413,6 +417,48 @@ mod tests {
             report.results()[1].outcome(),
             DcContingencyOutcome::Failed(_)
         ));
+    }
+
+    #[test]
+    fn report_releases_failed_case_inputs_after_their_last_use() {
+        let study = Arc::new(sample_study());
+        let successful_input = study.cases()[0].shared_instance().unwrap();
+        let failed_input = study.cases()[1].shared_instance().unwrap();
+        let successful_weak = Arc::downgrade(&successful_input);
+        let failed_weak = Arc::downgrade(&failed_input);
+
+        let successful_solution = DcPfSolution::new(
+            Arc::clone(&successful_input),
+            Termination::Converged,
+            vec![0.0; successful_input.network().buses().len()],
+            vec![0.0; successful_input.network().buses().len()],
+            vec![0.0; successful_input.network().branches().len()],
+            vec![0.0; successful_input.network().branches().len()],
+            vec![],
+        )
+        .unwrap();
+        drop(successful_input);
+        drop(failed_input);
+
+        let results = vec![
+            DcContingencyResult::new(
+                study.cases()[0].id().clone(),
+                DcContingencyOutcome::Solution(successful_solution),
+            ),
+            DcContingencyResult::new(study.cases()[1].id().clone(), solver_failure()),
+        ];
+        let report = DcContingencyReport::new(Arc::clone(&study), results).unwrap();
+        drop(study);
+
+        // The successful solution still owns its exact input. The failed case
+        // has no result-side owner, so its prepared input is released.
+        assert!(successful_weak.upgrade().is_some());
+        assert!(failed_weak.upgrade().is_none());
+        assert_eq!(report.results()[1].label(), Some("same source label"));
+        assert_eq!(report.results()[1].actions().len(), 1);
+
+        drop(report);
+        assert!(successful_weak.upgrade().is_none());
     }
 
     #[test]
