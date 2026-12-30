@@ -121,3 +121,47 @@ No public **powerio-prob** types should be proposed until both independent paths
 - #1105 — solver-free preparation of independent DC line-outage inputs.
 - #1024 — integrated consumer evidence and release qualification.
 - #970 — prior graph prototype retained as downstream implementation work, not the target public contract.
+
+
+## 10. Additional source-backed consumer findings
+
+### PowerIO collection and portability boundary
+
+The generic Rust ScenarioSet<T> already provides useful semantics: unique case-sensitive ScenarioId, insertion order, checked lookup, and validation. That can inform contingency identity, but it is not yet a portable-container solution for calculation instances. The dynamic PioScenarioSet / .pio.json collection profile intentionally admits only a limited set of network, operating-point, and selected time-series element types. It does not currently admit ScenarioSet<DcPfInstance> or ScenarioSet<DcPfSolution>.
+
+Therefore this spike does **not** assume a contingency set can simply wrap existing ScenarioSet<T> and automatically serialize. Promoting calculation-instance/result collections would require a deliberate decision about PioValue, stored DTOs, schema, C ABI, Python, and Julia bindings. That surface should be added only after the two consumer experiments prove it is needed.
+
+### GridFM / PowerModels.jl path
+
+The current GridFM DataKit DC path is concrete and measurable:
+
+- gridfm_datakit/process/solvers.py::run_dcpf converts its in-memory Network through _julia_pm_data, invokes jl.run_dcpf_data or jl.run_dcpf_fast_data, checks the termination status, and raises a RuntimeError when the solve fails.
+- gridfm_datakit/process/process_network.py defines the Julia-side run_dcpf_data around PowerModels.solve_dc_pf and a persistent _GFM_WORK dictionary. The worker mutates/reuses the work dictionary serially; it is not a general independently-owned PowerIO input.
+- _gfm_pack returns branch, generator, and bus arrays keyed by explicit branch/generator/bus ID vectors. Python _solution_arrays validates shapes or maps the PowerModels dictionaries back to the GridFM in-memory element order.
+- pf_post_processing emits bus, generator, branch and Y-bus feature arrays tagged by scenario_index. The static saver also carries load_scenario_idx; dynamic data uses the separate (scenario_index, perturbation_index, event_index) identity.
+
+Implication: the GridFM experiment must retain the exact PowerIO-prepared post-outage input and the mapping into GridFM's node/edge axes. It must not use a label or a reused mutable Julia work dictionary as the case identity. For every solve, the adapter must reset/copy the PowerModels working data from that exact case input, pack by the same stable element IDs, and keep failed or incomplete outputs explicit rather than silently skipping the sample.
+
+This source inspection establishes the existing DataKit contract and failure behavior. It does **not** yet establish a completed PowerModels.jl contingency run using DcContingencyInstance; that experiment remains a gate.
+
+### Tellegen path
+
+Tellegen already consumes an explicit PowerIO DcPfInstance through DcModel::from_instance. Its contingency model validates DC electrical readiness and retains source-to-prepared bus/branch mappings. Its public screening/report structures are designed around screening metrics (loading, violations, islands, unresolved cases), and its engine owns execution and factorization/scheduling. Those are downstream responsibilities, not candidate PowerIO report fields.
+
+The existing crates/tellegen/tests/contingency_replay suite is especially relevant. It:
+- binds a named case to persistent PowerIO ComponentId values rather than assuming a lowered row is the source branch;
+- constructs a fresh post-outage DcPfInstance from the common base using CalculationUpdate / OperatingPointUpdate;
+- checks that the base is unchanged and that bus specifications, formula, and HVDC treatment survive;
+- retains duplicate display names and original positions;
+- distinguishes measured, split, unresolved, unsupported, missing and failed outcomes;
+- independently replays a DC solve and constructs a DcPfSolution over the exact post-outage input before serializing and reopening it.
+
+This is strong Tellegen-side evidence for the required invariants, but it is evidence from Tellegen's existing consumer harness. It does not by itself prove that a new portable PowerIO collection/report API is needed or that its final shape matches GridFM's needs.
+
+### Current implementation gate
+
+The first implementation experiment should avoid PIO IR / language-binding expansion. It should first compare the same base case and named outage definitions through:
+1. PowerIO-prepared inputs solved by Tellegen;
+2. PowerIO-prepared inputs converted to PowerModels.jl's dictionary representation and solved by the GridFM path.
+
+The comparison must retain the same stable case IDs, original positions, component IDs, base/load scenario identity, result axes and per-case outcomes. Only the data structures required by both should move into powerio-prob. Whether they need first-class .pio.json/C/Julia/Python representation remains an explicit later decision.
