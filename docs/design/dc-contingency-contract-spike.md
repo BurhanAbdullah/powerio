@@ -165,3 +165,20 @@ The first implementation experiment should avoid PIO IR / language-binding expan
 2. PowerIO-prepared inputs converted to PowerModels.jl's dictionary representation and solved by the GridFM path.
 
 The comparison must retain the same stable case IDs, original positions, component IDs, base/load scenario identity, result axes and per-case outcomes. Only the data structures required by both should move into powerio-prob. Whether they need first-class .pio.json/C/Julia/Python representation remains an explicit later decision.
+
+
+## 11. PowerIO.jl solution and PowerModels exchange boundary
+
+A fuller pass over the current Julia binding clarifies two points:
+
+- **DC solutions are already exposed.** PowerIO.jl exports `DcPfInstance` and `DcPfSolution`. Its generic calculation-solution accessors expose `solution.instance`, `solution.termination`, and named quantity vectors such as `bus_voltage_angle`, `generator_active_power`, and `branch_from_active_flow`. This is binding support for typed calculation values; it is not a contingency report.
+- **The PowerModels bridge is not instance-aware today.** `PowerIO.to_powermodels` is implemented for `PioModule{BalancedNetwork}` and an owner-backed `BalancedNetwork`. Its own docstring warns that a network reached through an instance or collection has no module of its own and says to pass the module. There is no `to_powermodels(::DcPfInstance)` method in the inspected source. The PowerModels contingency experiment must therefore explicitly demonstrate a semantics-preserving conversion from each exact post-outage `DcPfInstance`, including its DC bus specifications, rather than assume that exporting only `instance.network` is sufficient.
+- **The GridFM adapter must be built, not inferred.** The inspected DataKit `run_dcpf` accepts its own `Network`, calls `_julia_pm_data`, and then calls the PowerModels-backed Julia worker. `_gfm_state` mutates the process-local `_GFM_WORK` dictionary serially. The existing DataKit code inspected here is not yet the required PowerIO-`DcPfInstance` contingency adapter. It is still useful as the actual PowerModels execution and output-packing path, but the PowerIO-to-GridFM axis/semantics translation needs a reproducible experiment and independent numerical controls.
+
+The current Tellegen replay fixture also exposes a useful comparison point: it independently runs its DC model on a prepared `DcPfInstance`, constructs `DcPfSolution` over that exact input, serializes and reopens the solution, and compares the replay with the screened result. This remains Tellegen's harness, not a shared PowerIO report.
+
+Source snapshots used for these clarifications (default branches inspected 2026-12-30):
+
+- PowerIO.jl: `f4c33f03f4a707c601049859a18518233638a036` — `src/PowerIO.jl`, `src/instances.jl`, `src/powermodels.jl`, `src/values.jl`.
+- GridFM DataKit: `558e962e551267b57b141a5c8063742e3edc41e0` — `gridfm_datakit/process/solvers.py`, `gridfm_datakit/process/process_network.py`, `gridfm_datakit/save.py`.
+- Tellegen: `ba746a85329b9839099b4b01ef1472fceccc56ed` — `crates/tellegen/tests/contingency_replay/main.rs`, `crates/tellegen/src/contingency/model.rs`.
