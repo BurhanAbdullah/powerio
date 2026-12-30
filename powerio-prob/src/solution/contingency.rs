@@ -379,6 +379,16 @@ mod tests {
             Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN")
         );
 
+        let incomplete = DcContingencyFailure::new(
+            DcContingencyFailureKind::IncompleteMeasurements,
+            "backend omitted one or more branch terminal measurements",
+        )
+        .unwrap();
+        let incomplete_json = serde_json::to_string(&incomplete).unwrap();
+        let incomplete_round_trip: DcContingencyFailure =
+            serde_json::from_str(&incomplete_json).unwrap();
+        assert_eq!(incomplete_round_trip, incomplete);
+
         assert!(
             serde_json::from_str::<DcContingencyFailure>(
                 r#"{"kind":"solver_failure","message":""}"#
