@@ -67,9 +67,8 @@ pub use operating::{
 };
 pub use reference::ReferenceBuses;
 pub use solution::{
-    AcOpfSolution, AcOtsSolution, AcPfSolution, AcScucSolution, DcContingencyFailure,
-    DcContingencyFailureKind, DcContingencyOutcome, DcContingencyReport, DcContingencyResult,
-    DcOpfSolution, DcPfSolution,
+    AcOpfSolution, AcOtsSolution, AcPfSolution, AcScucSolution, DcContingencyOutcome,
+    DcContingencyReport, DcContingencyResult, DcOpfSolution, DcPfSolution,
     GeneratorDispatch, LinDist3FlowLimitCheck, LinDist3FlowLimitKind, LinDist3FlowOpfSolution,
     LinDist3FlowOpfValues, LinDist3FlowPfSolution, McAcOpfSolution, McAcPfSolution, Producer,
     Residuals, SCUC_DEVICE_OUTPUT_SERIES, SCUC_NETWORK_OUTPUT_SERIES, ScucDeviceOutputs,
