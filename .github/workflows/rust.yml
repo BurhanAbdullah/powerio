@@ -2,7 +2,7 @@ name: Rust
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feat/dc-contingency-prob-api" ]
   # No branch filter on pull_request: stacked PRs target another PR's branch,
   # and retargeting to main after the parent merges fires only `edited`, which
   # never re-triggers filtered workflows. Run on every PR instead.
