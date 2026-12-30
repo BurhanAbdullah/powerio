@@ -22,11 +22,11 @@ mod ots;
 mod scuc;
 mod socwr;
 
-pub use contingency::{DcContingencyOutcome, DcContingencyReport, DcContingencyResult};
 pub use balanced::{
     AcOpfSolution, AcPfSolution, DcOpfSolution, DcPfSolution, GeneratorDispatch,
     ThreeWindingTransformerTerminalActivePower, ThreeWindingTransformerTerminalPower,
 };
+pub use contingency::{DcContingencyOutcome, DcContingencyReport, DcContingencyResult};
 pub use lindist3flow::{
     LinDist3FlowLimitCheck, LinDist3FlowLimitKind, LinDist3FlowOpfSolution, LinDist3FlowOpfValues,
     LinDist3FlowPfSolution, evaluate_lindist3flow_pf_limits,
