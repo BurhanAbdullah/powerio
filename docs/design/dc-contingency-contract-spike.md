@@ -1,0 +1,123 @@
+# DC contingency instance and report — consumer-led contract spike
+
+**Status:** design spike only; not a public API proposal and not ready for a PowerIO pull request.  
+**Decision boundary:** preserve the #982/#985 decision: PowerIO owns calculation inputs/results; downstream consumers own execution, scheduling, retries, caches, and dataset policy.
+
+## 1. Why this spike exists
+
+PowerIO already provides a typed **DcPfInstance** and a **DcPfSolution** that retains the exact **Arc<DcPfInstance>** it solves. Typed **CalculationUpdate** / **OperatingPointUpdate** values target persistent **ComponentId**s. **powerio-tx** can parse, expand, and resolve PSS/E contingency definitions into action-ordered **ResolvedCase** values.
+
+The remaining gap is the consumer-facing association of a *set* of independent outage calculations with their outcomes. The merged solver-free example in #1105 demonstrates preparing independent post-outage **DcPfInstance** values from a common base, but the caller still owns the case/result association and failure bookkeeping.
+
+This spike is deliberately narrower than the **powerio-study** DAG prototype. It does not add a graph, stage vocabulary, scheduler, or backend trait.
+
+## 2. Evidence from the first consumer
+
+The GridFM DataKit pipeline currently produces per-scenario bus, generator, branch, Y-bus, and runtime records. It supports PowerModels.jl as its default PF solver and also exposes PowSyBl and LightSim2Grid PF paths. Its scenario identity is not just a display label: saved tables carry scenario indices and load-scenario indices, and their element rows must remain associated with the correct input.
+
+The PowerIO.jl binding already exposes **ContingencySet**, **ContingencyResolution**, **ResolvedCase**, component identity, action order, unresolved-action reasons, and typed **DcPfInstance** / **DcPfSolution** wrappers. Its current contingency binding stops at resolution; it does not yet provide a portable collection of post-outage calculation inputs and per-case outcomes.
+
+This is evidence of a useful first consumer surface, not evidence that either solver adapter has already been qualified against a new contingency API.
+
+## 3. Ownership
+
+### PowerIO should own
+
+- A portable DC contingency calculation definition tied to one explicit base **DcPfInstance**.
+- Stable case identity distinct from a case's display name and input position.
+- The exact outage/equipment identities and the resulting calculation input for each case.
+- A report row for every requested case, with the solution or structured outcome and an auditable association to that case's input.
+- Shared validation needed to reject ambiguous or mismatched input/result associations.
+
+### Consumers should own
+
+- Case expansion policy, batching, parallelism, scheduling, retries, cancellation, and failure-recovery policy.
+- Solver-specific model construction, factorization/cache reuse, and solver settings.
+- GridFM sampling, dataset labels/features, partitioning, Parquet layout, and training policy.
+- Application history, ranking, and aggregation beyond the portable per-case report.
+
+## 4. Candidate contract to validate — not yet API
+
+The names requested in #985 are reasonable starting names:
+
+- **DcContingencyInstance:** a common base DC calculation plus an ordered collection of uniquely identified outage cases.
+- **DcContingencyReport:** one outcome per requested case, independent of solver completion order.
+
+The candidate contract must answer these points before implementation:
+
+1. **Identity:** each case has a stable ID; name is descriptive and may repeat; original position is retained separately.
+2. **Input:** each case resolves against the same explicit base **DcPfInstance**; outage references use persistent **ComponentId**s, never row numbers or names alone.
+3. **Preparation:** each post-outage calculation is derived independently from the immutable base. A failed preparation must not mutate the base or discard another case.
+4. **Association:** a successful **DcPfSolution** must be tied to the exact post-outage instance for that case. Reversed result delivery must still map by stable case ID, not vector position or display name.
+5. **Outcomes:** unresolved/unsupported requests, islanding, solver non-convergence/failure, incomplete measurements, and successful solutions remain distinguishable. A failed sibling must not erase successful outcomes.
+6. **Ordering:** a report preserves request order even if solvers finish or return results in a different order.
+7. **Portability:** keep solver internals, matrices, factorization handles, and caches out of the data contract. Decide serialization/IR scope only after both consumers show the same need.
+
+A central open question is whether the instance stores declarative outage updates and materializes each **DcPfInstance** on demand, or stores already validated post-outage instances. The latter gives stronger input identity but must not make one invalid outage abort the whole batch. This will be decided by the two consumer experiments, not by abstract preference.
+
+## 5. GridFM dataset contract to test
+
+For each base/load scenario and each contingency, the consumer needs to retain:
+
+- base case identity and load-scenario identity;
+- stable contingency ID, original label, and input position;
+- stable PowerIO component IDs for every changed element;
+- the exact post-outage calculation input (or a verified deterministic reference to it);
+- solver name/version/settings and solution termination;
+- complete bus, generator, and branch measurements with their stable identities;
+- residuals and diagnostics where reported;
+- explicit failure category and details when no complete solution exists.
+
+The GridFM adapter must not conflate **scenario**, **load_scenario_idx**, case label, and contingency ID. It must also preserve the existing element-axis mapping when materializing node/edge dataset rows.
+
+## 6. Cross-consumer qualification gates
+
+No public **powerio-prob** types should be proposed until both independent paths demonstrate the same minimum contract.
+
+### PowerModels.jl path
+
+- Start with a small deterministic case (case9/case14) and a base **DcPfInstance**.
+- Prepare multiple explicit outages from that base and run the DC PF through the PowerModels.jl consumer path.
+- Deliver results in reverse order and prove stable IDs restore the original case/result mapping.
+- Include duplicate display labels, a wrong component identity, an islanded outage, and a non-convergent/failed outcome.
+- Compare each accepted result with an independently prepared single-case solve; verify that a wrong same-name outage is detected.
+
+### Tellegen path
+
+- Run the same PowerIO-prepared post-outage instances through the Tellegen adapter.
+- Use the same case IDs and outage definitions as the PowerModels.jl path.
+- Repeat identity, reversed-delivery, duplicate-label, islanding, failure-isolation, and input/result mismatch controls.
+- Compare electrical outputs with explicit tolerances and report solver-specific differences rather than assuming exact solver agreement.
+
+### Shared acceptance
+
+- The base instance is byte/field unchanged after all preparation attempts.
+- Every case is accounted for exactly once; duplicate, missing, and unknown result IDs are rejected.
+- A solution from another case cannot be attached to the requested case, even if labels match.
+- Successful siblings survive a failed preparation or solve.
+- Results retain stable bus/branch axes and complete measurement coverage.
+- Both adapters exercise the same public data contract without depending on each other's implementation.
+
+## 7. Proposed work sequence
+
+1. Finish the consumer-side reproducer using existing PowerIO preparation and exchange APIs; do not add a new public API merely to make the experiment compile.
+2. Run the identical small outage set through PowerModels.jl and Tellegen, with the controls above.
+3. Compare what both consumers actually need and identify the smallest missing data operation.
+4. Implement only that operation in **powerio-prob**, with focused property/round-trip and failure-isolation tests.
+5. Add facade, IR, C ABI, Python, Julia, or schema surfaces only if the cross-consumer evidence requires them and maintainers agree.
+
+## 8. Explicit non-goals
+
+- No **powerio-study** crate, typed DAG, graph compiler, generic backend trait, or workflow engine.
+- No solver execution or solver scheduling in **powerio-prob**.
+- No shared factorization/cache policy.
+- No GridFM-specific dataset schema in PowerIO.
+- No claim of a qualified Tellegen/PowerModels.jl integration until both tests run and their outputs are inspected.
+
+## 9. Reference trail
+
+- #985 — architecture decision and current request for **DcContingencyInstance** / **DcContingencyReport**.
+- #982 — portable calculation data belongs in PowerIO; execution policy remains downstream.
+- #1105 — solver-free preparation of independent DC line-outage inputs.
+- #1024 — integrated consumer evidence and release qualification.
+- #970 — prior graph prototype retained as downstream implementation work, not the target public contract.
