@@ -182,7 +182,7 @@ fn typed_contingency_inputs_round_trip_without_a_solver() -> Result<()> {
         unreachable!()
     };
 
-    let branch_row = |from: u32, to: u32| {
+    let branch_row = |from: usize, to: usize| {
         original_base
             .network()
             .branches()
