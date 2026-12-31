@@ -493,6 +493,57 @@ mod tests {
     }
 
     #[test]
+    fn base_input_lifetime_follows_the_optional_base_solution() {
+        // Without a base solution, the report must not keep the base instance
+        // alive after the consumed study and caller references are dropped.
+        let study = Arc::new(sample_study());
+        let base = study.shared_base_instance();
+        let no_base_weak = Arc::downgrade(&base);
+        let failures = study
+            .cases()
+            .iter()
+            .map(|case| DcContingencyResult::new(case.id().clone(), solver_failure()))
+            .collect();
+        let report = DcContingencyReport::new(Arc::clone(&study), failures).unwrap();
+        drop(base);
+        drop(study);
+        assert!(no_base_weak.upgrade().is_none());
+        drop(report);
+
+        // A base solution keeps the exact base input alive; dropping the
+        // report releases it when the solution is its last owner.
+        let study = Arc::new(sample_study());
+        let base = study.shared_base_instance();
+        let with_base_weak = Arc::downgrade(&base);
+        let base_solution = DcPfSolution::new(
+            Arc::clone(&base),
+            Termination::Converged,
+            vec![0.0; base.network().buses().len()],
+            vec![0.0; base.network().buses().len()],
+            vec![0.0; base.network().branches().len()],
+            vec![0.0; base.network().branches().len()],
+            vec![],
+        )
+        .unwrap();
+        let failures = study
+            .cases()
+            .iter()
+            .map(|case| DcContingencyResult::new(case.id().clone(), solver_failure()))
+            .collect();
+        let report = DcContingencyReport::new_with_base_outcome(
+            Arc::clone(&study),
+            failures,
+            DcContingencyOutcome::Solution(Box::new(base_solution)),
+        )
+        .unwrap();
+        drop(base);
+        drop(study);
+        assert!(with_base_weak.upgrade().is_some());
+        drop(report);
+        assert!(with_base_weak.upgrade().is_none());
+    }
+
+    #[test]
     fn base_case_outcome_is_separate_and_must_match_the_exact_base_instance() {
         let study = Arc::new(sample_study());
         let make_results = || {
