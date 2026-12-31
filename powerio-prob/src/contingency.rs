@@ -94,10 +94,7 @@ impl DcContingencyFailure {
     /// Attach a PowerIO diagnostic code for machine-readable downstream
     /// classification. The code's syntax is validated; registry membership is
     /// not required because downstream consumers may extend the registry.
-    pub fn with_diagnostic_code(
-        mut self,
-        code: impl Into<String>,
-    ) -> Result<Self, crate::Error> {
+    pub fn with_diagnostic_code(mut self, code: impl Into<String>) -> Result<Self, crate::Error> {
         let code = powerio_core::DiagnosticCode::new(code)?;
         self.diagnostic_code = Some(code.as_str().to_owned());
         Ok(self)
