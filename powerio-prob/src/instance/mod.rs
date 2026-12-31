@@ -19,6 +19,7 @@ pub(crate) mod balanced;
 mod contingency;
 mod constraints;
 mod lindist3flow;
+mod mc_sequential;
 mod merge;
 mod multiconductor;
 mod objective;
@@ -41,6 +42,11 @@ pub use lindist3flow::{
     LinDist3FlowPfInstance, LinDist3FlowReferencePolicy, LinDist3FlowReferenceProvenance,
     LinDist3FlowReferenceState, LinDist3FlowReferenceVoltage, LinDist3FlowTopology,
     LinDist3FlowUnsupported, check_lindist3flow_applicability,
+};
+pub use mc_sequential::{
+    EffectiveLoadBranchPower, McLoadReactiveSpec, McLoadSimulationBinding, McLoadStatus,
+    McObservationRequest, McSequentialSimulation, McShapeClass, McSimulationMode,
+    McSimulationSettings, McStepSchedule,
 };
 pub use merge::{ZeroImpedanceMerge, merge_zero_impedance_buses};
 pub use multiconductor::{
