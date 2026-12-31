@@ -7,7 +7,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
-    contingency::{contingency_error, DcContingencyFailure},
+    contingency::{DcContingencyFailure, contingency_error},
     diagnostics::codes,
     instance::{ContingencyId, DcContingencyAction, DcContingencyInstance},
     solution::DcPfSolution,
@@ -180,7 +180,11 @@ impl DcContingencyReport {
                 ));
             }
 
-            match (case.shared_instance(), case.preparation_failure(), result.outcome()) {
+            match (
+                case.shared_instance(),
+                case.preparation_failure(),
+                result.outcome(),
+            ) {
                 (Some(expected), _, DcContingencyOutcome::Solution(solution)) => {
                     if !Arc::ptr_eq(&solution.shared_instance(), &expected) {
                         return Err(contingency_error(
@@ -278,8 +282,8 @@ mod tests {
     use crate::{
         contingency::DcContingencyFailureKind,
         instance::{
-            ContingencyId, DcContingencyAction, DcContingencyDefinition,
-            DcContingencyInstance, DcPfInstance,
+            ContingencyId, DcContingencyAction, DcContingencyDefinition, DcContingencyInstance,
+            DcPfInstance,
         },
         solution::Termination,
     };
@@ -372,8 +376,7 @@ mod tests {
             .with_diagnostic_code("VALIDATE.UPDATE.COMPONENT_UNKNOWN")
             .unwrap();
         let coded_json = serde_json::to_string(&coded).unwrap();
-        let coded_round_trip: DcContingencyFailure =
-            serde_json::from_str(&coded_json).unwrap();
+        let coded_round_trip: DcContingencyFailure = serde_json::from_str(&coded_json).unwrap();
         assert_eq!(
             coded_round_trip.diagnostic_code(),
             Some("VALIDATE.UPDATE.COMPONENT_UNKNOWN")
