@@ -1,6 +1,6 @@
 # DC contingency consumer qualification
 
-**Status:** prototype implemented in `powerio-prob`; independent consumer qualification and executable CI are pending.  
+**Status:** prototype implemented in `powerio-prob`; the PowerModels.jl equivalent-input harness has passed, while PowerIO CI and Tellegen CI are queued and GridFM remains unqualified.  
 **Branch:** `BurhanAbdullah/powerio:feat/dc-contingency-prob-api-current`  
 **Base:** `eigenergy/powerio` `deec64a6e0927f38d7d4690d04c0eeac5abfd543`
 
@@ -33,7 +33,7 @@ No new crate, default-facade re-export, `PioValue` variant, C ABI, or PowerIO IR
 | Complete outcome coverage | Missing, duplicate, and unknown case outcomes rejected | Implemented; unit tests defined |
 | Structured failure records | Bounded message, failure kind (including incomplete measurement payloads), optional diagnostic code; validated JSON round-trip | Implemented; unit tests defined |
 
-The unit tests are defined but have not been executed in this environment. No Rust tests, formatting, Clippy, schema checks, or workflow results are claimed.
+The unit tests are defined, but the exact current PowerIO feature head has not yet produced job records in GitHub Actions. No Rust test, formatting, Clippy, schema, or workflow pass is claimed for that head. The base-input lifetime regression is included alongside the case-input lifetime test.
 
 ## 3. GridFM data-generation requirements
 
@@ -50,50 +50,49 @@ No PowerIO dataset schema or GridFM Parquet field belongs in `powerio-prob`.
 
 ## 4. Independent consumer qualification matrix
 
-The shared API must be exercised by actual consumers, not merely by mocks or source inspection.
+The consumers are tested independently. PowerModels.jl uses the existing Julia
+binding and equivalent prepared inputs; it does not ingest the Rust
+`DcContingencyReport` directly because Sam's #982 decision keeps bindings and
+the PowerIO IR unchanged. Tellegen directly consumes the Rust
+`DcContingencyInstance` and assembles the Rust report.
 
-| Qualification | GridFM / PowerModels.jl | Tellegen | Shared acceptance |
-|---|---|---|---|
-| Construct exact prepared case from PowerIO input | Pending | Pending against new shared API | Both pass |
-| Use persistent equipment IDs, not display names/row positions | Pending | Pending against new shared API | Both pass |
-| Duplicate names with distinct stable IDs | Pending | Pending against new shared API | Both pass |
-| Reverse result delivery order | Pending | Pending against new report | Same report ordering |
-| Reject swapped/wrong same-name result | Pending | Pending against new report | Rejected |
-| Unknown/unresolved action | Pending | Pending against new input/report | Preserved as typed failure |
-| Islanding case | Pending | Pending against new report | Explicit failure outcome |
-| Non-convergence and solver failure | Pending | Pending against new report | Typed solution/failure preserved |
-| Successful sibling retained after failure | Pending | Pending against new report | No sibling loss |
-| Exact solution-to-input ownership | Pending | Pending against new report | Exact case owner verified |
-| Stable bus/branch/generator measurement axes | Pending | Pending | IDs and ordering agree |
-| Numerical comparison and explicit tolerances | Pending | Pending | Reported with solver versions |
+| Qualification | GridFM / DataKit | Tellegen | PowerModels.jl | Shared acceptance |
+|---|---|---|---|---|
+| Construct prepared post-outage inputs | Pending: no adapter/fork run | Implemented in test; CI queued | Passed using existing binding and equivalent prepared inputs | All real paths pass |
+| Persistent equipment identity | Requirements documented; run pending | Implemented in test; CI queued | Passed for mapped bus/branch rows | No display-name/row-index identity |
+| Duplicate labels with distinct IDs | Requirements documented; run pending | Implemented in test; CI queued | Passed in equivalent-input harness | Cases remain distinct |
+| Reverse result delivery / request position | Requirements documented; run pending | Implemented in test; CI queued | Passed in equivalent-input harness | Request order restored |
+| Wrong or swapped same-name case | Requirements documented; run pending | Implemented in test; CI queued | Passed negative control | Mismatch rejected |
+| Unresolved equipment | Requirements documented; run pending | Implemented in test; CI queued | Passed control case | Explicit failure retained |
+| Islanding | Requirements documented; run pending | Implemented as explicit Tellegen failure; CI queued | Passed islanding control | Explicit failure retained |
+| Non-convergence / solver failure | Requirements documented; run pending | Solver-failure handling in report; CI queued | No shared-report claim | Typed result/failure retained |
+| Successful sibling survives failure | Requirements documented; run pending | Implemented in test; CI queued | Passed equivalent-input case set | No sibling loss |
+| Exact solution-to-input ownership | Requirements documented; run pending | Exact `Arc` owner checked in test; CI queued | Module/input equivalence checked; no cross-language Arc claim | Exact identity where a shared owner exists |
+| Measurement axes and numerical checks | Column/sign mapping documented; run pending | Case9 angles/flows compared with tolerances; CI queued | PowerModels numerical checks passed | Versions and tolerances recorded |
 
-The existing PowerIO solver-free outage-preparation example and Tellegen's existing replay tests are useful baselines, but neither proves that a new `DcContingencyReport` is consumed by both independent consumers.
+### Current branch and CI evidence
 
-## 5. Current consumer branches and interface boundary
+- **PowerIO candidate:** `BurhanAbdullah/powerio:feat/dc-contingency-prob-api-current`
+  at `caf15624908d1724e800b94c7ac58916de34ea29`, based on upstream
+  `deec64a6e0927f38d7d4690d04c0eeac5abfd543`. The Rust, Julia-binding and
+  Python workflows are queued without job records. This is not a CI pass.
+- **Tellegen consumer:** `BurhanAbdullah/tellegen:test/dc-contingency-prob-api-current`
+  at `ac081802f6106cba023e15f83095ff2a874d57b4`, based on upstream
+  `fe0b5cbbc376801324a4e59f2ccedb37ac510cc1`. Its CI is queued without job
+  records. This is not a consumer qualification pass yet.
+- **PowerModels.jl consumer:** `BurhanAbdullah/PowerIO.jl:test/dc-contingency-prob-api`
+  at `f87dd46502e2cac0e4e9519b4f356982bb2d9ecf`, based on upstream
+  `f4c33f03f4a707c601049859a18518233638a036`. Its Julia 1.10, current Julia
+  and documentation jobs completed successfully in run `52906069843`.
+  The diff adds only a test harness and test-workflow wiring; `src/` and the
+  public Julia binding are unchanged.
+- **GridFM / DataKit:** source/schema requirements are documented, but no
+  user-owned DataKit fork or executable adapter is available in the connected
+  GitHub workspace. No dataset generation or GridFM consumer pass is claimed.
 
-- Tellegen fork branch: `BurhanAbdullah/tellegen:test/dc-contingency-prob-api`.
-  The new integration test constructs and solves the PowerIO contingency inputs
-  through Tellegen's DC solver, then assembles the Rust `DcContingencyReport`
-  with exact case-owned solutions. It is pinned to one exact PowerIO feature
-  commit. CI has not yet produced a result for the latest branch head.
-- PowerIO.jl fork branch: `BurhanAbdullah/PowerIO.jl:test/dc-contingency-prob-api`.
-  Its downstream harness uses only the existing Julia binding API, prepares
-  independent DC inputs, maps stable component IDs to the originating module's
-  PowerModels rows, and runs PowerModels.jl 0.21.6. It checks duplicate labels,
-  explicit positions, reverse result delivery, result/input association, an
-  unresolved action, an islanding control, and numerical sensitivity to a
-  deliberately swapped same-name outage. It does **not** construct the Rust
-  `DcContingencyReport` from Julia: Sam's #982 direction keeps Julia bindings
-  and PowerIO IR unchanged in this proposal. This is a parallel consumer
-  qualification of equivalent prepared inputs and mapping semantics, not proof
-  of direct cross-language report ingestion.
-- GridFM: source and schema requirements have been documented, but there is no
-  user-owned GridFM/DataKit fork available in the connected GitHub workspace and
-  no write permission on `gridfm/gridfm-datakit`. No GridFM adapter or dataset
-  generation run is claimed. This gate remains open.
-
-The Rust, Python, Julia, and independent consumer workflows must finish against the exact current feature head before qualification is claimed. A queued, cancelled, or stale run is not a pass.
-
+A queued, cancelled, stale, or jobless workflow is not a pass. The PowerModels.jl
+success qualifies an independent equivalent-input consumer path, not direct
+cross-language consumption of the Rust report.
 
 ## 6. Required executable checks
 
@@ -106,7 +105,7 @@ cargo test -p powerio --test dc_contingency
 cargo clippy -p powerio-prob --all-targets --all-features -- -D warnings
 ```
 
-Then run the GridFM/PowerModels.jl and Tellegen consumer experiments from their own repositories, pinning the PowerIO and consumer commits. Use the same normalized case fixture and record solver versions, source digest, outage IDs, stable component axes, measurements, tolerances, and terminal outcomes.
+The PowerModels.jl equivalent-input harness has passed. Re-run it after any interface change; complete the current Tellegen consumer run and a real GridFM/DataKit adapter run before claiming all consumers qualified. Use the same normalized case fixture and record solver versions, source digest, outage IDs, stable component axes, measurements, tolerances, and terminal outcomes.
 
 The repository's full Rust/Julia/C/Python CI matrix must also pass on the proposed commit. A workflow that did not run is not a pass.
 
