@@ -17,6 +17,7 @@
 
 pub(crate) mod balanced;
 mod constraints;
+mod contingency;
 mod lindist3flow;
 mod mc_sequential;
 mod merge;
@@ -31,6 +32,10 @@ pub use balanced::{
     DcPfInstance,
 };
 pub use constraints::{ActiveConstraints, ConstraintSelection, MulticonductorActiveConstraints};
+pub use contingency::{
+    ContingencyId, DcContingencyAction, DcContingencyCase, DcContingencyDefinition,
+    DcContingencyInstance, MAX_CONTINGENCY_ID_BYTES,
+};
 pub use lindist3flow::{
     LinDist3FlowApplicability, LinDist3FlowApplicabilityStatus, LinDist3FlowBuildOptions,
     LinDist3FlowNode, LinDist3FlowOpfInstance, LinDist3FlowOrientedConductor,

@@ -106,6 +106,26 @@ pub mod codes {
             "a zero impedance branch has no finite DC operator row", category = Data;
         BUILD_OPERATOR_NOT_A_NUMBER = "BUILD.OPERATOR.NOT_A_NUMBER", Error,
             "a branch value produced a non-finite operator entry", category = Data;
+        BUILD_CONTINGENCY_ID_INVALID = "BUILD.CONTINGENCY.ID_INVALID", Error,
+            "a contingency identity is empty, malformed, or exceeds its size bound", category = Data;
+        BUILD_CONTINGENCY_ID_DUPLICATE = "BUILD.CONTINGENCY.ID_DUPLICATE", Error,
+            "a contingency study repeats a stable case identity", category = Data;
+        BUILD_CONTINGENCY_CASES_EMPTY = "BUILD.CONTINGENCY.CASES_EMPTY", Error,
+            "a contingency study contains no requested cases", category = Data;
+        BUILD_CONTINGENCY_LABEL_INVALID = "BUILD.CONTINGENCY.LABEL_INVALID", Error,
+            "a contingency label is empty or exceeds its size bound", category = Data;
+        BUILD_CONTINGENCY_COMPONENT_NOT_IN_SERVICE = "BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE", Error,
+            "a contingency outage targets equipment that is already out of service", category = Data;
+        BUILD_CONTINGENCY_FAILURE_MESSAGE_INVALID = "BUILD.CONTINGENCY.FAILURE_MESSAGE_INVALID", Error,
+            "a contingency failure message is empty or exceeds its bound", category = Data;
+        BUILD_CONTINGENCY_RESULT_COVERAGE = "BUILD.CONTINGENCY.RESULT_COVERAGE", Error,
+            "a contingency report does not contain exactly one outcome per requested case", category = Data;
+        BUILD_CONTINGENCY_RESULT_ID_UNKNOWN = "BUILD.CONTINGENCY.RESULT_ID_UNKNOWN", Error,
+            "a contingency report contains an outcome for an unknown case", category = Data;
+        BUILD_CONTINGENCY_RESULT_ID_DUPLICATE = "BUILD.CONTINGENCY.RESULT_ID_DUPLICATE", Error,
+            "a contingency report contains more than one outcome for a case", category = Data;
+        BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH = "BUILD.CONTINGENCY.RESULT_INSTANCE_MISMATCH", Error,
+            "a contingency outcome is not associated with its exact calculation input", category = Data;
         BUILD_SOLUTION_SHAPE_MISMATCH = "BUILD.SOLUTION.SHAPE_MISMATCH", Error,
             "a solution column disagrees with the instance's element tables",
             category = Data;
