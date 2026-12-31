@@ -15,10 +15,6 @@ pub mod codes {
         BUILD_OPERATING_POINT_IDENTITY_UNKNOWN = "BUILD.OPERATING_POINT.IDENTITY_UNKNOWN", Error,
             "an operating point names an element identity the network does not declare",
             category = Data;
-        BUILD_OPERATING_POINT_BRANCH_CONVERSION_AMBIGUOUS =
-            "BUILD.OPERATING_POINT.BRANCH_CONVERSION_AMBIGUOUS", Error,
-            "conductor-addressed operating-point load powers cannot be mapped unambiguously to electrical load branches",
-            category = Data;
         VALIDATE_UPDATE_COMPONENT_TYPE = "VALIDATE.UPDATE.COMPONENT_TYPE", Error,
             "an update names the wrong component type for its field", category = Data;
         VALIDATE_UPDATE_COMPONENT_UNKNOWN = "VALIDATE.UPDATE.COMPONENT_UNKNOWN", Error,
@@ -38,6 +34,26 @@ pub mod codes {
             "an atomic update batch assigns one component field more than once", category = Data;
         VALIDATE_UPDATE_ALLOCATION_FAILED = "VALIDATE.UPDATE.ALLOCATION_FAILED", Error,
             "an aggregate load update has no valid allocation basis", category = Data;
+        BUILD_CONTINGENCY_ID_INVALID = "BUILD.CONTINGENCY.ID_INVALID", Error,
+            "a contingency identity is empty, malformed, or exceeds its size bound", category = Data;
+        BUILD_CONTINGENCY_ID_DUPLICATE = "BUILD.CONTINGENCY.ID_DUPLICATE", Error,
+            "a contingency study repeats a stable case identity", category = Data;
+        BUILD_CONTINGENCY_CASES_EMPTY = "BUILD.CONTINGENCY.CASES_EMPTY", Error,
+            "a contingency study contains no requested cases", category = Data;
+        BUILD_CONTINGENCY_LABEL_INVALID = "BUILD.CONTINGENCY.LABEL_INVALID", Error,
+            "a contingency label is empty or exceeds its size bound", category = Data;
+        BUILD_CONTINGENCY_COMPONENT_NOT_IN_SERVICE = "BUILD.CONTINGENCY.COMPONENT_NOT_IN_SERVICE", Error,
+            "a contingency outage targets equipment that is already out of service", category = Data;
+        BUILD_CONTINGENCY_FAILURE_MESSAGE_INVALID = "BUILD.CONTINGENCY.FAILURE_MESSAGE_INVALID", Error,
+            "a contingency failure message is empty or exceeds its bound", category = Data;
+        BUILD_CONTINGENCY_RESULT_COVERAGE = "BUILD.CONTINGENCY.RESULT_COVERAGE", Error,
+            "a contingency report does not contain exactly one outcome per requested case", category = Data;
+        BUILD_CONTINGENCY_RESULT_ID_UNKNOWN = "BUILD.CONTINGENCY.RESULT_ID_UNKNOWN", Error,
+            "a contingency report contains an outcome for an unknown case", category = Data;
+        BUILD_CONTINGENCY_RESULT_ID_DUPLICATE = "BUILD.CONTINGENCY.RESULT_ID_DUPLICATE", Error,
+            "a contingency report contains more than one outcome for a case", category = Data;
+        BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH = "BUILD.CONTINGENCY.RESULT_INSTANCE_MISMATCH", Error,
+            "a contingency outcome is not associated with its exact calculation input", category = Data;
         BUILD_INSTANCE_NO_GENERATORS = "BUILD.INSTANCE.NO_GENERATORS", Error,
             "the case has no generator for the problem to dispatch", category = Data;
         BUILD_INSTANCE_NO_REFERENCE_BUS = "BUILD.INSTANCE.NO_REFERENCE_BUS", Error,
@@ -47,13 +63,6 @@ pub mod codes {
             category = Data;
         BUILD_INSTANCE_SHAPE_MISMATCH = "BUILD.INSTANCE.SHAPE_MISMATCH", Error,
             "a calculation input disagrees with the network's element tables",
-            category = Data;
-        BUILD_INSTANCE_SIMULATION_INVALID = "BUILD.INSTANCE.SIMULATION_INVALID", Error,
-            "a sequential simulation specification has invalid time, profile, binding, or control settings",
-            category = Data;
-        BUILD_INSTANCE_NOMINAL_VOLTAGE_UNRESOLVED =
-            "BUILD.INSTANCE.NOMINAL_VOLTAGE_UNRESOLVED", Error,
-            "a load states no nominal voltage and its zone has no single voltage anchor",
             category = Data;
         BUILD_INSTANCE_SWITCHING_OPTIONS_INVALID =
             "BUILD.INSTANCE.SWITCHING_OPTIONS_INVALID", Error,

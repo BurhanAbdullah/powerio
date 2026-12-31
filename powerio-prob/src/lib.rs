@@ -6,6 +6,7 @@
 //! operators and the DC OPF bundle writer derived from these instances live
 //! in `powerio-matrix`, which depends on this crate.
 
+mod contingency;
 mod formats;
 pub(crate) mod goc3;
 pub mod instance;
@@ -14,6 +15,7 @@ mod reference;
 pub mod solution;
 mod update;
 
+pub use contingency::{DcContingencyFailure, DcContingencyFailureKind};
 pub use powerio_tx::BranchSusceptanceFormula;
 
 pub mod diagnostics;
@@ -36,24 +38,24 @@ pub mod __internal {
 pub use instance::{
     AcBusSpecification, AcOpfInstance, AcOtsBranch, AcOtsInstance, AcOtsOptions, AcPfInstance,
     AcScucInstance, ActiveConstraints, ActiveControlMode, BranchCurrentLimit, BranchSelection,
-    BranchSwitchingCost, ConstraintSelection, CurrentLimitPolicy, DcBusSpecification,
-    DcOpfInstance, DcPfInstance, EffectiveLoadBranchPower, IslandingPolicy,
-    LinDist3FlowApplicability, LinDist3FlowApplicabilityStatus, LinDist3FlowBuildOptions,
-    LinDist3FlowNode, LinDist3FlowOpfInstance, LinDist3FlowOrientedConductor,
-    LinDist3FlowPfInstance, LinDist3FlowPreparationAction, LinDist3FlowPreparationActionKind,
+    BranchSwitchingCost, ConstraintSelection, ContingencyId, CurrentLimitPolicy,
+    DcBusSpecification, DcContingencyAction, DcContingencyCase, DcContingencyDefinition,
+    DcContingencyInstance,
+    DcOpfInstance, DcPfInstance, IslandingPolicy, LinDist3FlowApplicability,
+    LinDist3FlowApplicabilityStatus, LinDist3FlowBuildOptions, LinDist3FlowNode,
+    LinDist3FlowOpfInstance, LinDist3FlowOrientedConductor, LinDist3FlowPfInstance,
+    LinDist3FlowPreparationAction, LinDist3FlowPreparationActionKind,
     LinDist3FlowPreparationReport, LinDist3FlowReferencePolicy, LinDist3FlowReferenceProvenance,
     LinDist3FlowReferenceState, LinDist3FlowReferenceVoltage, LinDist3FlowTopology,
-    LinDist3FlowUnsupported, McAcOpfInstance, McAcPfInstance, McLoadReactiveSpec,
-    McLoadSimulationBinding, McLoadStatus, McObservationRequest, McSequentialSimulation,
-    McShapeClass, McSimulationMode, McSimulationSettings, McStepSchedule,
-    MulticonductorActiveConstraints, Objective, ObjectiveTerm, PrescribedSourceBoundary,
-    PrescribedSourceVoltage, PrescribedTerminalPower, ScucActiveReserveZone,
-    ScucBranchSwitchingCost, ScucContingency, ScucDevice, ScucDeviceKind, ScucDevicePeriod,
-    ScucEnergyCostBlock, ScucEnergyRequirement, ScucInitialCommitment, ScucInputs, ScucRampLimits,
-    ScucReactiveCapability, ScucReactiveReserveZone, ScucReserveCosts, ScucReserveLimits,
-    ScucShunt, ScucStartupCostAdjustment, ScucStartupLimit, ScucTransformerControl,
-    ScucViolationCosts, SwitchingCost, TerminalCurrentBounds, ZeroImpedanceMerge,
-    check_lindist3flow_applicability, merge_zero_impedance_buses,
+    LinDist3FlowUnsupported, McAcOpfInstance, McAcPfInstance, MulticonductorActiveConstraints,
+    Objective, ObjectiveTerm, PrescribedSourceBoundary, PrescribedSourceVoltage,
+    PrescribedTerminalPower, ScucActiveReserveZone, ScucBranchSwitchingCost, ScucContingency,
+    ScucDevice, ScucDeviceKind, ScucDevicePeriod, ScucEnergyCostBlock, ScucEnergyRequirement,
+    ScucInitialCommitment, ScucInputs, ScucRampLimits, ScucReactiveCapability,
+    ScucReactiveReserveZone, ScucReserveCosts, ScucReserveLimits, ScucShunt,
+    ScucStartupCostAdjustment, ScucStartupLimit, ScucTransformerControl, ScucViolationCosts,
+    SwitchingCost, TerminalCurrentBounds, ZeroImpedanceMerge, check_lindist3flow_applicability,
+    merge_zero_impedance_buses,
 };
 pub use operating::{
     BalancedOperatingPointBuilder, BalancedOperatingPointFlag, BalancedOperatingPointQuantity,
@@ -63,7 +65,8 @@ pub use operating::{
 };
 pub use reference::ReferenceBuses;
 pub use solution::{
-    AcOpfSolution, AcOtsSolution, AcPfSolution, AcScucSolution, DcOpfSolution, DcPfSolution,
+    AcOpfSolution, AcOtsSolution, AcPfSolution, AcScucSolution, DcContingencyOutcome,
+    DcContingencyReport, DcContingencyResult, DcOpfSolution, DcPfSolution,
     GeneratorDispatch, LinDist3FlowLimitCheck, LinDist3FlowLimitKind, LinDist3FlowOpfSolution,
     LinDist3FlowOpfValues, LinDist3FlowPfSolution, McAcOpfSolution, McAcPfSolution, Producer,
     Residuals, SCUC_DEVICE_OUTPUT_SERIES, SCUC_NETWORK_OUTPUT_SERIES, ScucDeviceOutputs,

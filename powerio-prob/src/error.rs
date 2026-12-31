@@ -18,6 +18,11 @@ pub enum Error {
     #[error(transparent)]
     Transmission(#[from] powerio_tx::Error),
 
+    /// A registered PowerIO core diagnostic raised by a typed calculation
+    /// contract, retaining its original code, category, and message.
+    #[error(transparent)]
+    Core(#[from] powerio_core::Error),
+
     /// An underlying I/O failure reading or writing a file.
     #[error(transparent)]
     Io(#[from] std::io::Error),
@@ -30,6 +35,9 @@ impl Error {
     pub fn code(&self) -> &'static DiagnosticInfo {
         match self {
             Error::Transmission(inner) => inner.code(),
+            Error::Core(inner) => inner
+                .info()
+                .unwrap_or(&codes::BUILD_CONTINGENCY_FAILURE_MESSAGE_INVALID),
             Error::Io(_) => &codes::READ_INSTANCE_IO_FAILED,
         }
     }
@@ -43,6 +51,7 @@ impl Error {
         use powerio_tx::ErrorCategory as C;
         match self {
             Error::Transmission(inner) => inner.category(),
+            Error::Core(inner) => inner.category(),
             Error::Io(_) => C::Io,
         }
     }
@@ -62,6 +71,11 @@ mod tests {
     fn every_error_code_publishes_the_category_the_variant_reports() {
         let every: Vec<Error> = vec![
             powerio_tx::Error::MissingField("gen").into(),
+            powerio_core::Error::new(
+                &codes::BUILD_CONTINGENCY_ID_INVALID,
+                "invalid contingency identity",
+            )
+            .into(),
             std::io::Error::from(std::io::ErrorKind::NotFound).into(),
         ];
         for error in &every {
@@ -72,6 +86,18 @@ mod tests {
                 error.code().code
             );
         }
+    }
+
+    #[test]
+    fn a_core_diagnostic_keeps_its_registered_code_and_category() {
+        let error: Error = powerio_core::Error::new(
+            &codes::BUILD_CONTINGENCY_ID_INVALID,
+            "invalid contingency identity",
+        )
+        .into();
+        assert_eq!(error.code().code, "BUILD.CONTINGENCY.ID_INVALID");
+        assert_eq!(error.category(), powerio_tx::ErrorCategory::Data);
+        assert!(error.to_string().contains("invalid contingency identity"));
     }
 
     #[test]

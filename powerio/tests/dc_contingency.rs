@@ -1,4 +1,7 @@
 use powerio::{AcBusSpecification, AcPfInstance, Switch, UnresolvedReason};
+use powerio_prob::{
+    ContingencyId, DcContingencyAction, DcContingencyDefinition, DcContingencyInstance,
+};
 
 // Exercise the same code as cargo run, including during a plain cargo test.
 include!("../examples/dc_contingency.rs");
@@ -171,3 +174,98 @@ fn dc_ir_rejects_an_override_before_replay_can_replace_it() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn typed_contingency_inputs_round_trip_without_a_solver() -> Result<()> {
+    let original_module = base_case(107.0, 85.0)?;
+    let PioValue::DcPfInstance(original_base) = original_module.value() else {
+        unreachable!()
+    };
+
+    let branch_row = |from: usize, to: usize| {
+        original_base
+            .network()
+            .branches()
+            .iter()
+            .position(|branch| {
+                (branch.from.0 == from && branch.to.0 == to)
+                    || (branch.from.0 == to && branch.to.0 == from)
+            })
+            .expect("case9 branch exists")
+    };
+    let row_45 = branch_row(4, 5);
+    let row_78 = branch_row(7, 8);
+
+    // Keep the contingency definitions separate from the PowerIO IR. They are
+    // ordinary portable metadata; each prepared electrical input uses the
+    // existing DcPfInstance IR representation.
+    let definitions = vec![
+        DcContingencyDefinition::new(
+            ContingencyId::new("line-45")?,
+            vec![DcContingencyAction::OpenBranch {
+                branch: branch_id(original_base.network(), row_45)?,
+            }],
+        )
+        .with_label("same display name"),
+        DcContingencyDefinition::new(
+            ContingencyId::new("line-78")?,
+            vec![DcContingencyAction::OpenBranch {
+                branch: branch_id(original_base.network(), row_78)?,
+            }],
+        )
+        .with_label("same display name"),
+        DcContingencyDefinition::new(
+            ContingencyId::new("unresolved-line")?,
+            vec![DcContingencyAction::OpenBranch {
+                branch: powerio::ComponentId::new("branch", "missing-equipment")?,
+            }],
+        )
+        .with_label("unresolved control"),
+    ];
+    let definitions_bytes = serde_json::to_vec(&definitions)?;
+    let restored_definitions: Vec<DcContingencyDefinition> =
+        serde_json::from_slice(&definitions_bytes)?;
+
+    // Exercise the published PowerIO round trip before any numerical backend
+    // exists. The source, operating point, DC specifications and formula must
+    // remain sufficient to reconstruct the same independent outage inputs.
+    let restored_module = round_trip(&original_module)?;
+    let PioValue::DcPfInstance(restored_base) = restored_module.value() else {
+        unreachable!()
+    };
+    assert_eq!(restored_base.specifications(), original_base.specifications());
+    assert_eq!(
+        restored_base.branch_susceptance_formula(),
+        original_base.branch_susceptance_formula()
+    );
+    assert_eq!(restored_base.hvdc_treatment(), original_base.hvdc_treatment());
+
+    let study = DcContingencyInstance::new(restored_base.clone(), restored_definitions)?;
+    assert_eq!(study.cases().len(), 3);
+    assert_eq!(study.cases()[0].label(), study.cases()[1].label());
+    assert_ne!(study.cases()[0].id(), study.cases()[1].id());
+    assert!(study.cases()[0].is_prepared());
+    assert!(study.cases()[1].is_prepared());
+    assert!(!study.cases()[2].is_prepared());
+    assert_eq!(
+        study.cases()[2].preparation_failure().unwrap().kind(),
+        powerio_prob::DcContingencyFailureKind::UnknownEquipment
+    );
+
+    // Every case is replayed from the reloaded base, not from its sibling.
+    assert!(restored_base.network().branches()[row_45].in_service);
+    assert!(!study.cases()[0].instance().unwrap().network().branches()[row_45].in_service);
+    assert!(study.cases()[0].instance().unwrap().network().branches()[row_78].in_service);
+    assert!(study.cases()[1].instance().unwrap().network().branches()[row_45].in_service);
+    assert!(!study.cases()[1].instance().unwrap().network().branches()[row_78].in_service);
+    assert_eq!(
+        study.cases()[0].instance().unwrap().specifications(),
+        restored_base.specifications()
+    );
+    assert_eq!(
+        study.cases()[1].instance().unwrap().specifications(),
+        restored_base.specifications()
+    );
+    Ok(())
+}
+
