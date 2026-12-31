@@ -10,7 +10,7 @@ use powerio_core::ComponentId;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
-    contingency::{contingency_error, DcContingencyFailure, DcContingencyFailureKind},
+    contingency::{DcContingencyFailure, DcContingencyFailureKind, contingency_error},
     diagnostics::codes,
     instance::DcPfInstance,
     update::{CalculationUpdate, OperatingPointUpdate, apply_updates},
@@ -442,7 +442,7 @@ fn failure_from_error(error: &powerio_core::Error) -> DcContingencyFailure {
         "VALIDATE.UPDATE.COMPONENT_AMBIGUOUS" => DcContingencyFailureKind::AmbiguousEquipment,
         "VALIDATE.UPDATE.COMPONENT_TYPE" | "VALIDATE.UPDATE.DUPLICATE_FIELD" => {
             DcContingencyFailureKind::InvalidAction
-        },
+        }
         _ => DcContingencyFailureKind::PreparationFailure,
     };
     preparation_failure(kind, diagnostic_code, error.to_string())
@@ -451,7 +451,7 @@ fn failure_from_error(error: &powerio_core::Error) -> DcContingencyFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::operating::BalancedOperatingPointBuilder;
+    use crate::{operating::BalancedOperatingPointBuilder, DcBusSpecification};
     use powerio_tx::{
         BalancedNetwork, Branch, BranchSusceptanceFormula, Bus, BusId, BusType, Generator,
         HvdcTreatment,
@@ -544,7 +544,10 @@ mod tests {
             );
             assert_eq!(prepared.hvdc_treatment(), base.hvdc_treatment());
             assert_eq!(
-                prepared.initial_point().unwrap().bus_voltage_angle(BusId(2)),
+                prepared
+                    .initial_point()
+                    .unwrap()
+                    .bus_voltage_angle(BusId(2)),
                 Some(0.125)
             );
         }
@@ -586,10 +589,43 @@ mod tests {
         let single_id = ContingencyId::new("n-1-a").unwrap();
         let multiple_id = ContingencyId::new("n-2-a-b").unwrap();
 
-        assert!(base.network().branches().iter().all(|branch| branch.in_service));
-        assert!(!study.case(&single_id).unwrap().instance().unwrap().network().branches()[0].in_service);
-        assert!(study.case(&single_id).unwrap().instance().unwrap().network().branches()[1].in_service);
-        assert!(study.case(&multiple_id).unwrap().instance().unwrap().network().branches().iter().all(|branch| !branch.in_service));
+        assert!(
+            base.network()
+                .branches()
+                .iter()
+                .all(|branch| branch.in_service)
+        );
+        assert!(
+            !study
+                .case(&single_id)
+                .unwrap()
+                .instance()
+                .unwrap()
+                .network()
+                .branches()[0]
+                .in_service
+        );
+        assert!(
+            study
+                .case(&single_id)
+                .unwrap()
+                .instance()
+                .unwrap()
+                .network()
+                .branches()[1]
+                .in_service
+        );
+        assert!(
+            study
+                .case(&multiple_id)
+                .unwrap()
+                .instance()
+                .unwrap()
+                .network()
+                .branches()
+                .iter()
+                .all(|branch| !branch.in_service)
+        );
         assert_eq!(study.case(&single_id).unwrap().id(), &single_id);
         assert_eq!(study.case(&multiple_id).unwrap().id(), &multiple_id);
     }
@@ -614,19 +650,13 @@ mod tests {
             ],
         );
 
-        let study = DcContingencyInstance::new(
-            base.clone(),
-            vec![valid_sibling, invalid_batch],
-        )
-        .unwrap();
+        let study =
+            DcContingencyInstance::new(base.clone(), vec![valid_sibling, invalid_batch]).unwrap();
 
         assert!(study.cases()[0].is_prepared());
         assert!(!study.cases()[1].is_prepared());
         assert_eq!(
-            study.cases()[1]
-                .preparation_failure()
-                .unwrap()
-                .kind(),
+            study.cases()[1].preparation_failure().unwrap().kind(),
             DcContingencyFailureKind::InvalidAction
         );
         assert_eq!(
@@ -682,8 +712,7 @@ mod tests {
         let second = DcContingencyDefinition::new(id, vec![]);
         let empty = DcContingencyInstance::new(base.clone(), vec![]).unwrap_err();
         assert_eq!(empty.code().code, "BUILD.CONTINGENCY.CASES_EMPTY");
-        let duplicate =
-            DcContingencyInstance::new(base.clone(), vec![first, second]).unwrap_err();
+        let duplicate = DcContingencyInstance::new(base.clone(), vec![first, second]).unwrap_err();
         assert_eq!(duplicate.code().code, "BUILD.CONTINGENCY.ID_DUPLICATE");
         assert_eq!(duplicate.category(), powerio_tx::ErrorCategory::Data);
 
@@ -744,11 +773,8 @@ mod tests {
         assert!(ContingencyId::new("trailing ").is_err());
         assert!(ContingencyId::new("bad\nline").is_err());
         assert!(ContingencyId::new("x".repeat(MAX_CONTINGENCY_ID_BYTES + 1)).is_err());
-        let definition = DcContingencyDefinition::new(
-            ContingencyId::new("valid").unwrap(),
-            vec![],
-        )
-        .with_label(" ");
+        let definition = DcContingencyDefinition::new(ContingencyId::new("valid").unwrap(), vec![])
+            .with_label(" ");
         assert!(DcContingencyInstance::new(base_instance(), vec![definition]).is_err());
     }
 }
