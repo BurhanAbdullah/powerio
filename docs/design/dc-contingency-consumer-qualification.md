@@ -114,7 +114,11 @@ The repository's full Rust/Julia/C/Python CI matrix must also pass on the propos
 Do not open an upstream PR or tag Sam for API review until:
 
 1. Rust checks and the full relevant CI matrix have actually passed.
-2. Both independent consumer paths use the same shared contract.
+2. Tellegen consumes the shared Rust contract directly, and the independent
+   PowerModels.jl path validates equivalent prepared-input, identity, ordering,
+   failure and numerical semantics through the unchanged Julia binding. A
+   direct cross-language report API is outside this proposal because Sam's
+   #982 decision keeps bindings and the PowerIO IR unchanged.
 3. Identity, ordering, input/result ownership, partial-failure, and lifecycle tests pass in both consumers.
 4. Numerical comparisons and known sign/dispatch differences are reported honestly.
 5. The branch remains limited to `powerio-prob` plus documentation, without an unrequested facade or IR expansion.
