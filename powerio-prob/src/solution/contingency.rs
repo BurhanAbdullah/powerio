@@ -6,6 +6,10 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
+use crate::operating::{BalancedOperatingPointFlag, BalancedOperatingPointQuantity, OperatingPoint};
+use powerio_tx::BalancedNetwork;
+use serde::Serialize;
+
 use crate::{
     contingency::{DcContingencyFailure, contingency_error},
     diagnostics::codes,
@@ -186,7 +190,8 @@ impl DcContingencyReport {
                 result.outcome(),
             ) {
                 (Some(expected), _, DcContingencyOutcome::Solution(solution)) => {
-                    if !Arc::ptr_eq(&solution.shared_instance(), &expected) {
+                    let actual = solution.shared_instance();
+                    if !dc_pf_instance_matches(&expected, actual.as_ref()) {
                         return Err(contingency_error(
                             &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
                             format!(
@@ -230,16 +235,15 @@ impl DcContingencyReport {
             ordered.push(result);
         }
 
-        if let Some(DcContingencyOutcome::Solution(solution)) = &base_outcome
-            && !Arc::ptr_eq(
-                &solution.shared_instance(),
-                &instance.shared_base_instance(),
-            )
-        {
-            return Err(contingency_error(
-                &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
-                "the base-case solution is attached to a different DC calculation input",
-            ));
+        if let Some(DcContingencyOutcome::Solution(solution)) = &base_outcome {
+            let actual = solution.shared_instance();
+            let expected = instance.shared_base_instance();
+            if !dc_pf_instance_matches(&expected, actual.as_ref()) {
+                return Err(contingency_error(
+                    &codes::BUILD_CONTINGENCY_RESULT_INSTANCE_MISMATCH,
+                    "the base-case solution is attached to a different DC calculation input",
+                ));
+            }
         }
 
         let result_indices = ordered
@@ -276,6 +280,97 @@ impl DcContingencyReport {
     }
 }
 
+
+/// Compare the complete DC calculation input by value rather than process-local
+/// pointer identity. This also accepts a solution whose input was reconstructed
+/// from the existing PowerIO IR in another process.
+fn dc_pf_instance_matches(expected: &DcPfInstance, actual: &DcPfInstance) -> bool {
+    if !serialized_values_match(expected.network(), actual.network())
+        || expected.specifications() != actual.specifications()
+        || expected.branch_susceptance_formula() != actual.branch_susceptance_formula()
+        || expected.hvdc_treatment() != actual.hvdc_treatment()
+    {
+        return false;
+    }
+
+    match (expected.initial_point(), actual.initial_point()) {
+        (None, None) => true,
+        (Some(expected), Some(actual)) => operating_points_match(expected, actual),
+        _ => false,
+    }
+}
+
+fn serialized_values_match<T: Serialize>(expected: &T, actual: &T) -> bool {
+    match (
+        serde_json::to_value(expected),
+        serde_json::to_value(actual),
+    ) {
+        (Ok(expected), Ok(actual)) => expected == actual,
+        _ => false,
+    }
+}
+
+fn operating_points_match(
+    expected: &OperatingPoint<BalancedNetwork>,
+    actual: &OperatingPoint<BalancedNetwork>,
+) -> bool {
+    if !serialized_values_match(expected.network(), actual.network()) {
+        return false;
+    }
+
+    let numeric_quantities = [
+        BalancedOperatingPointQuantity::BusVoltageMagnitude,
+        BalancedOperatingPointQuantity::BusVoltageAngle,
+        BalancedOperatingPointQuantity::BusActiveInjection,
+        BalancedOperatingPointQuantity::BusReactiveInjection,
+        BalancedOperatingPointQuantity::GeneratorActivePower,
+        BalancedOperatingPointQuantity::GeneratorReactivePower,
+        BalancedOperatingPointQuantity::GeneratorVoltageSetpoint,
+        BalancedOperatingPointQuantity::LoadActivePower,
+        BalancedOperatingPointQuantity::LoadReactivePower,
+        BalancedOperatingPointQuantity::BranchTapRatio,
+        BalancedOperatingPointQuantity::BranchPhaseShift,
+    ];
+    for quantity in numeric_quantities {
+        let expected_values = expected.values(quantity).map(|values| {
+            values
+                .map(|(identity, value)| (identity.to_owned(), value.to_bits()))
+                .collect::<Vec<_>>()
+        });
+        let actual_values = actual.values(quantity).map(|values| {
+            values
+                .map(|(identity, value)| (identity.to_owned(), value.to_bits()))
+                .collect::<Vec<_>>()
+        });
+        if expected_values != actual_values {
+            return false;
+        }
+    }
+
+    let flag_quantities = [
+        BalancedOperatingPointFlag::GeneratorInService,
+        BalancedOperatingPointFlag::BranchInService,
+        BalancedOperatingPointFlag::SwitchClosed,
+    ];
+    for quantity in flag_quantities {
+        let expected_values = expected.flags(quantity).map(|values| {
+            values
+                .map(|(identity, value)| (identity.to_owned(), value))
+                .collect::<Vec<_>>()
+        });
+        let actual_values = actual.flags(quantity).map(|values| {
+            values
+                .map(|(identity, value)| (identity.to_owned(), value))
+                .collect::<Vec<_>>()
+        });
+        if expected_values != actual_values {
+            return false;
+        }
+    }
+
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,6 +386,10 @@ mod tests {
     use powerio_tx::{BalancedNetwork, Branch, Bus, BusId, BusType, Generator};
 
     fn sample_study() -> DcContingencyInstance {
+        sample_study_with_generator(50.0)
+    }
+
+    fn sample_study_with_generator(generator_mw: f64) -> DcContingencyInstance {
         let mut network = BalancedNetwork::new("dc-report", 100.0);
         network.buses_mut().extend([
             Bus::new(BusId(1), BusType::Ref, 230.0),
@@ -300,7 +399,7 @@ mod tests {
             .branches_mut()
             .push(Branch::new(BusId(1), BusId(2), 0.01, 0.1));
         let mut generator = Generator::new(BusId(2));
-        generator.pg = 50.0;
+        generator.pg = generator_mw;
         network.generators_mut().push(generator);
         let base = DcPfInstance::from_network(network).unwrap();
         let branch = ComponentId::new(
@@ -450,6 +549,43 @@ mod tests {
         ));
     }
 
+
+    #[test]
+    fn reconstructed_equivalent_inputs_are_accepted_without_arc_identity() {
+        let study = Arc::new(sample_study());
+        let prepared = study.cases()[0].instance().unwrap().clone();
+        let reconstructed = Arc::new(prepared);
+        let original = study.cases()[0].shared_instance().unwrap();
+        assert!(!Arc::ptr_eq(&reconstructed, &original));
+
+        let solution = DcPfSolution::new(
+            reconstructed,
+            Termination::Converged,
+            vec![0.0; original.network().buses().len()],
+            vec![0.0; original.network().buses().len()],
+            vec![0.0; original.network().branches().len()],
+            vec![0.0; original.network().branches().len()],
+            vec![],
+        )
+        .unwrap();
+        let report = DcContingencyReport::new(
+            Arc::clone(&study),
+            vec![
+                DcContingencyResult::new(
+                    study.cases()[0].id().clone(),
+                    DcContingencyOutcome::Solution(Box::new(solution)),
+                ),
+                DcContingencyResult::new(study.cases()[1].id().clone(), solver_failure()),
+            ],
+        )
+        .unwrap();
+
+        assert!(matches!(
+            report.results()[0].outcome(),
+            DcContingencyOutcome::Solution(_)
+        ));
+    }
+
     #[test]
     fn report_releases_failed_case_inputs_after_their_last_use() {
         let study = Arc::new(sample_study());
@@ -525,7 +661,7 @@ mod tests {
             Some(DcContingencyOutcome::Solution(_))
         ));
 
-        let other = sample_study();
+        let other = sample_study_with_generator(75.0);
         let other_base = other.shared_base_instance();
         let foreign = DcPfSolution::new(
             Arc::clone(&other_base),
@@ -649,7 +785,7 @@ mod tests {
             .is_err()
         );
 
-        let other_study = Arc::new(sample_study());
+        let other_study = Arc::new(sample_study_with_generator(75.0));
         let wrong_solution = solution_for(&other_study.cases()[0], Termination::Converged);
         assert!(
             DcContingencyReport::new(
