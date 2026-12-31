@@ -182,6 +182,20 @@ fn typed_contingency_inputs_round_trip_without_a_solver() -> Result<()> {
         unreachable!()
     };
 
+    let branch_row = |from: u32, to: u32| {
+        original_base
+            .network()
+            .branches()
+            .iter()
+            .position(|branch| {
+                (branch.from.0 == from && branch.to.0 == to)
+                    || (branch.from.0 == to && branch.to.0 == from)
+            })
+            .expect("case9 branch exists")
+    };
+    let row_45 = branch_row(4, 5);
+    let row_78 = branch_row(7, 8);
+
     // Keep the contingency definitions separate from the PowerIO IR. They are
     // ordinary portable metadata; each prepared electrical input uses the
     // existing DcPfInstance IR representation.
@@ -189,14 +203,14 @@ fn typed_contingency_inputs_round_trip_without_a_solver() -> Result<()> {
         DcContingencyDefinition::new(
             ContingencyId::new("line-45")?,
             vec![DcContingencyAction::OpenBranch {
-                branch: branch_id(original_base.network(), 1)?,
+                branch: branch_id(original_base.network(), row_45)?,
             }],
         )
         .with_label("same display name"),
         DcContingencyDefinition::new(
             ContingencyId::new("line-78")?,
             vec![DcContingencyAction::OpenBranch {
-                branch: branch_id(original_base.network(), 6)?,
+                branch: branch_id(original_base.network(), row_78)?,
             }],
         )
         .with_label("same display name"),
@@ -239,11 +253,11 @@ fn typed_contingency_inputs_round_trip_without_a_solver() -> Result<()> {
     );
 
     // Every case is replayed from the reloaded base, not from its sibling.
-    assert!(restored_base.network().branches()[1].in_service);
-    assert!(!study.cases()[0].instance().unwrap().network().branches()[1].in_service);
-    assert!(study.cases()[0].instance().unwrap().network().branches()[6].in_service);
-    assert!(study.cases()[1].instance().unwrap().network().branches()[1].in_service);
-    assert!(!study.cases()[1].instance().unwrap().network().branches()[6].in_service);
+    assert!(restored_base.network().branches()[row_45].in_service);
+    assert!(!study.cases()[0].instance().unwrap().network().branches()[row_45].in_service);
+    assert!(study.cases()[0].instance().unwrap().network().branches()[row_78].in_service);
+    assert!(study.cases()[1].instance().unwrap().network().branches()[row_45].in_service);
+    assert!(!study.cases()[1].instance().unwrap().network().branches()[row_78].in_service);
     assert_eq!(
         study.cases()[0].instance().unwrap().specifications(),
         restored_base.specifications()
