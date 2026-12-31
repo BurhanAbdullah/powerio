@@ -15,8 +15,8 @@ mod reference;
 pub mod solution;
 mod update;
 
-pub use powerio_tx::BranchSusceptanceFormula;
 pub use contingency::{DcContingencyFailure, DcContingencyFailureKind};
+pub use powerio_tx::BranchSusceptanceFormula;
 
 pub mod diagnostics;
 pub mod error;
@@ -46,9 +46,9 @@ pub use instance::{
     LinDist3FlowPfInstance, LinDist3FlowPreparationAction, LinDist3FlowPreparationActionKind,
     LinDist3FlowPreparationReport, LinDist3FlowReferencePolicy, LinDist3FlowReferenceProvenance,
     LinDist3FlowReferenceState, LinDist3FlowReferenceVoltage, LinDist3FlowTopology,
-    LinDist3FlowUnsupported, MAX_CONTINGENCY_ID_BYTES, McAcOpfInstance, McAcPfInstance, McLoadReactiveSpec,
-    McLoadSimulationBinding, McLoadStatus, McObservationRequest, McSequentialSimulation,
-    McShapeClass, McSimulationMode, McSimulationSettings, McStepSchedule,
+    LinDist3FlowUnsupported, MAX_CONTINGENCY_ID_BYTES, McAcOpfInstance, McAcPfInstance,
+    McLoadReactiveSpec, McLoadSimulationBinding, McLoadStatus, McObservationRequest,
+    McSequentialSimulation, McShapeClass, McSimulationMode, McSimulationSettings, McStepSchedule,
     MulticonductorActiveConstraints, Objective, ObjectiveTerm, PrescribedSourceBoundary,
     PrescribedSourceVoltage, PrescribedTerminalPower, ScucActiveReserveZone,
     ScucBranchSwitchingCost, ScucContingency, ScucDevice, ScucDeviceKind, ScucDevicePeriod,
@@ -67,12 +67,12 @@ pub use operating::{
 pub use reference::ReferenceBuses;
 pub use solution::{
     AcOpfSolution, AcOtsSolution, AcPfSolution, AcScucSolution, DcContingencyOutcome,
-    DcContingencyReport, DcContingencyResult, DcOpfSolution, DcPfSolution,
-    GeneratorDispatch, LinDist3FlowLimitCheck, LinDist3FlowLimitKind, LinDist3FlowOpfSolution,
-    LinDist3FlowOpfValues, LinDist3FlowPfSolution, McAcOpfSolution, McAcPfSolution, Producer,
-    Residuals, SCUC_DEVICE_OUTPUT_SERIES, SCUC_NETWORK_OUTPUT_SERIES, ScucDeviceOutputs,
-    ScucNetworkOutputs, Termination, ThreeWindingTransformerTerminalActivePower,
-    ThreeWindingTransformerTerminalPower, evaluate_lindist3flow_pf_limits,
+    DcContingencyReport, DcContingencyResult, DcOpfSolution, DcPfSolution, GeneratorDispatch,
+    LinDist3FlowLimitCheck, LinDist3FlowLimitKind, LinDist3FlowOpfSolution, LinDist3FlowOpfValues,
+    LinDist3FlowPfSolution, McAcOpfSolution, McAcPfSolution, Producer, Residuals,
+    SCUC_DEVICE_OUTPUT_SERIES, SCUC_NETWORK_OUTPUT_SERIES, ScucDeviceOutputs, ScucNetworkOutputs,
+    Termination, ThreeWindingTransformerTerminalActivePower, ThreeWindingTransformerTerminalPower,
+    evaluate_lindist3flow_pf_limits,
 };
 pub use update::{
     ActivePower, ActivePowerUnit, ApparentPower, ApparentPowerUnit, BalancedCalculationInstance,

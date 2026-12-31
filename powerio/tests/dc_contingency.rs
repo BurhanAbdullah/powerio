@@ -233,12 +233,18 @@ fn typed_contingency_inputs_round_trip_without_a_solver() -> Result<()> {
     let PioValue::DcPfInstance(restored_base) = restored_module.value() else {
         unreachable!()
     };
-    assert_eq!(restored_base.specifications(), original_base.specifications());
+    assert_eq!(
+        restored_base.specifications(),
+        original_base.specifications()
+    );
     assert_eq!(
         restored_base.branch_susceptance_formula(),
         original_base.branch_susceptance_formula()
     );
-    assert_eq!(restored_base.hvdc_treatment(), original_base.hvdc_treatment());
+    assert_eq!(
+        restored_base.hvdc_treatment(),
+        original_base.hvdc_treatment()
+    );
 
     let study = DcContingencyInstance::new(restored_base.clone(), restored_definitions)?;
     assert_eq!(study.cases().len(), 3);
@@ -268,4 +274,3 @@ fn typed_contingency_inputs_round_trip_without_a_solver() -> Result<()> {
     );
     Ok(())
 }
-

@@ -451,7 +451,7 @@ fn failure_from_error(error: &powerio_core::Error) -> DcContingencyFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{operating::BalancedOperatingPointBuilder, DcBusSpecification};
+    use crate::{DcBusSpecification, operating::BalancedOperatingPointBuilder};
     use powerio_tx::{
         BalancedNetwork, Branch, BranchSusceptanceFormula, Bus, BusId, BusType, Generator,
         HvdcTreatment,
